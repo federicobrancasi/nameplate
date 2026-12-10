@@ -22,7 +22,7 @@ inputs:
     description: GitHub username, used by designs that draw your contributions (Skyline).
     default: ${{ github.repository_owner }}
   designs:
-    description: Comma-separated design slugs (see the gallery), or "all".
+    description: Comma-separated design names (shown under each design in the README), or "all".
     default: all
   out:
     description: Folder in your repository to write the banners to.

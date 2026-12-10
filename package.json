@@ -12,8 +12,8 @@
     "list": "node bin/nameplate.mjs list",
     "build": "node bin/nameplate.mjs build",
     "check": "node tools/check.mjs",
-    "gallery": "node tools/gallery.mjs",
-    "test": "node --test worker/index.test.js"
+    "test": "node --test worker/index.test.js",
+    "showcase": "node tools/showcase.mjs"
   },
   "dependencies": {
     "playwright-core": "1.65.2"

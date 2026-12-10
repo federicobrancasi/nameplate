@@ -44,7 +44,7 @@ export default {
 		if (!m) return text(404, 'Use /<github-user>/dark.svg or /<github-user>/light.svg');
 		const [, user, theme] = m;
 		if (!USER_RE.test(user)) return text(400, 'Not a GitHub username');
-		if (!allowed(env, user)) return text(403, `${user} is not served here. Deploy your own Worker: https://github.com/federicobrancasi/nameplate#random-banner-on-every-visit`);
+		if (!allowed(env, user)) return text(403, `${user} is not served here. Deploy your own Worker: https://github.com/federicobrancasi/nameplate#a-new-banner-on-every-visit`);
 
 		const dir = (env.DIR || 'nameplate').replace(/^\/+|\/+$/g, '');
 		const base = `${RAW}/${user}/${user}/HEAD/${dir}`;
