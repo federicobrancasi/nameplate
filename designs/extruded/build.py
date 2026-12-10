@@ -35,12 +35,14 @@ LW = 1.7                                         # outline weight of the front f
 NL = 9                                           # number of layers behind the face
 STEP = (1.6, -1.6)                               # offset per layer at scale 1 (cabinet oblique, up and to the right)
 NX = 94                                          # left edge of the name (centre line of the first stem)
-BAND = (104, 314)                                # cap line of the first row .. baseline of the last
+BAND = (104, 302)                                # cap line of the first row .. baseline of the last
 ROW_GAP = 50                                     # between rows, glyph units
-S_MAX = {2: 1.0, 1: 1.45}                        # cap height 80 on two rows, as in the original
+S_MAX = {2: 1.0, 1: 1.45}                        # cap height 80 on two rows at most (the band keeps it a little under)
 SOLID_X1 = 630                                   # the solid (walls included) stays left of Detail A
 LIFT = 9                                         # accents sit higher than on the thin-pen sheets
-NOTE_Y, PHONE_Y = 384, 390                       # first baseline of the role: desktop, phone
+NOTE_Y, PHONE_Y = 362, 370                       # first baseline of the role: desktop, phone
+SHEET_H = 460                                    # sheet height with a two-line role and a 'before' line
+PHONE_W = 700                                    # phone role width (it runs under Detail A, as the title block hides)
 DR, DX, DY = 76.0, 750, 176                      # Detail A
 
 THEMES = {
@@ -128,14 +130,28 @@ def name_layout():
     return list(zip(rr, tops)), s
 
 
+def fit_phone_balanced(text, width, cap, pitch, room):
+    """fit_phone, then the narrowest column that keeps the same size and number of lines (no lone last word)."""
+    best = fit_phone(text, width, cap, pitch, room)
+    lo, hi = width / 2, width
+    for _ in range(16):
+        mid = (lo + hi) / 2
+        trial = fit_phone(text, mid, cap, pitch, room)
+        if len(trial[0]) == len(best[0]) and abs(trial[1] - best[1]) < 1e-9:
+            hi = mid
+        else:
+            lo = mid
+    return fit_phone(text, hi, cap, pitch, room)
+
+
 def notes_layout(S):
     """Desktop notes, phone role and the sheet height they need."""
-    notes, nh = fit_notes(CFG['role'], CFG['before'], 450, 16, 29, 9.6, 35, 15, 64)
+    notes, nh = fit_notes(CFG['role'], CFG['before'], 450, 16, 29, 9.6, 34, 15, SHEET_H - 34 - NOTE_Y)
     phone_text = CFG['role'] or CFG['before']
-    phone, pcap, ph = fit_phone(phone_text, 470, 26, 40, 80)
+    phone, pcap, ph = fit_phone_balanced(phone_text, PHONE_W, 26, 40, SHEET_H - 30 - PHONE_Y)
     if not notes and not phone:
         return notes, phone, pcap, 450
-    return notes, phone, pcap, math.ceil(max(500, NOTE_Y + nh + 52, PHONE_Y + ph + 30))
+    return notes, phone, pcap, math.ceil(max(450, NOTE_Y + nh + 34, PHONE_Y + ph + 30))
 
 
 # --------------------------------------------------------------------------------------------
@@ -443,12 +459,13 @@ def hero(theme, rows_at, S, notes, phone, pcap, HH):
 
 def link_plate(theme, label):
     """A link button: a rounded plate extruded five layers up and to the right, the label in capitals and a ↗ in
-    the cutter's colour on its face. 50 px tall; the width follows the label."""
+    the cutter's colour on its face. 52 px tall, with a little air on top so the row keeps its distance from the sheet;
+    the width follows the label."""
     t = THEMES[theme]
-    cap0, h, pad = 12.5, 50, 22
+    cap0, h, pad = 12.5, 52, 22
     nl, st = 5, (1.1, -1.1)
-    x0, y0 = 2, 2 + nl * -st[1]
-    ph_ = h - 4 - nl * -st[1]
+    x0, y0 = 2, 4 + nl * -st[1]
+    ph_ = h - 6 - nl * -st[1]
     cy = y0 + ph_ / 2
     tl, tw, cap = link_label(label, x0 + pad, cy, cap0, 2.5, LINK_MAX_W - 78)
     w = round(tw + 2 * pad + 24 + nl * st[0] + 4)

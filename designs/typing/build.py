@@ -172,13 +172,14 @@ SENT = [('#2f8cff', '#1a74f2'), ('#4a74ff', '#4a5cf0'), ('#6a63ff', '#7b4ff0')]
 SENT_TEXT = '#ffffff'
 
 COL = 308         # GitHub's README column on a 390 px phone; no image is wider, so nothing shrinks
-FONT_SIZE = 17.5
-LINE = 23
-PAD_X = 15
-PAD_Y = 10
-RADIUS = 21
+FONT_SIZE = 16.5
+LINE = 21
+PAD_X = 13
+PAD_Y = 8
+RADIUS = 18.5
 GAP = 3           # between bubbles of one speaker
-TURN = 11         # extra space when the speaker changes
+TURN = 8          # extra space when the speaker changes
+READ = 35         # from the visitor's last bubble to your reply: room for 'Read 9:42' and the heart above the reply
 SIDE = 8          # room for the bubble tails at the column edges
 MAX_TEXT = COL - SIDE - 2 - 2 * PAD_X
 
@@ -336,15 +337,15 @@ def bubble(doc, x, y, text, side, fill, text_fill, with_tail, wave_at=None):
 def typing(doc, x, y, t0, t1):
     """iMessage typing bubble: pops in at t0, dots bounce, shrinks away at t1 as the answer lands."""
     c = doc.c
-    w, h = 68, 42
+    w, h = 62, 37
     period = 0.96
     n = max(1, math.ceil((t1 - t0) / period))
     dots = []
     for i in range(3):
-        cx = x + 20 + i * 14
-        d = f'<circle cx="{cx}" cy="{y + h / 2}" r="4.6" fill="{c["dots"]}"/>'
+        cx = x + 18 + i * 13
+        d = f'<circle cx="{cx}" cy="{y + h / 2}" r="4.3" fill="{c["dots"]}"/>'
         dots.append(around(cx, y + h / 2, f'animation:dot {period}s ease-in-out {t0 + 0.12 + i * 0.15:.2f}s {n}', d))
-    body = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="21" fill="{c["recv"]}"/>'
+    body = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{RADIUS}" fill="{c["recv"]}"/>'
             f'<circle cx="{x + 3}" cy="{y + h - 3}" r="7" fill="{c["recv"]}"/>'
             f'<circle cx="{x - 3.5}" cy="{y + h + 5}" r="3.2" fill="{c["recv"]}"/>' + ''.join(dots))
     inner = around(x, y + h, f'animation:pop {POP}s linear {t0:.2f}s both', body)
@@ -383,13 +384,13 @@ def received(doc, y, texts, t_typing=None, t_msgs=None, wave=None):
 
 
 def read_receipt(doc, y, delay):
-    t = doc.text(-SIDE - 4, y, 'Read 9:42', 'm', 12.5, doc.c['ter'], 'end')
+    t = doc.text(-SIDE - 4, y, 'Read 9:42', 'm', 12, doc.c['ter'], 'end')
     return f'<svg x="100%" y="0" overflow="visible"><g class="R"><g style="{entrance("fade", delay)}">{t}</g></g></svg>'
 
 
 def tapback(doc, right, top, delay):
     """iMessage tapback: the visitor hearts the owner's last message (a blue bubble on its top-right corner)."""
-    cx, cy, r = right + 5, top - 3, 15
+    cx, cy, r = right + 5, top - 3, 13.5
     a, b = SENT[2]
     gid = doc.uid('tb')
     doc.defs.append(f'<linearGradient id="{gid}" x1="0" y1="{cy - r}" x2="0" y2="{cy + r}" gradientUnits="userSpaceOnUse">'
@@ -404,7 +405,7 @@ def tapback(doc, right, top, delay):
             f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{gid})"/>'
             f'<circle cx="{cx - r * 0.78}" cy="{cy + r * 0.86}" r="3.4" fill="url(#{gid})"/>'
             f'<circle cx="{cx - r * 1.12}" cy="{cy + r * 1.28}" r="1.7" fill="url(#{gid})"/>'
-            f'<path d="{heart}" fill="#fff" transform="translate(0 .6)"/>')
+            f'<path d="{heart}" fill="#fff" transform="translate({f2(cx)} {f2(cy + .5)}) scale(.9) translate({f2(-cx)} {f2(-cy)})"/>')
     # The heart pops onto the reply, then beats once (SMIL runs on the same clock as the CSS). It rests in
     # its final look, so every screenshot shows it.
     beat = ('<animateTransform attributeName="transform" type="scale" values="1;1.32;.92;1.16;1" '
@@ -415,12 +416,12 @@ def tapback(doc, right, top, delay):
     return animated('popa', delay, cx, cy, heart)
 
 
-# The name in the header: 41 px, smaller only if it would not fit the desktop column. On a phone it shrinks
-# to 84% (more for long names), so it always fits the 308 px column.
+# The name in the header: 34 px, smaller only if it would not fit the desktop column. On a phone it shrinks
+# for long names, so it always fits the 308 px column.
 INITIAL = next((ch for ch in NAME if ch.isalnum()), NAME[0]).upper()
 NAME_MAX_W = 780
-NAME_SIZE = min(41.0, 41.0 * NAME_MAX_W / max(1.0, FACE['d'].width(NAME, 41)))
-NAME_PHONE = min(0.84, 292 / max(1.0, FACE['d'].width(NAME, NAME_SIZE)))
+NAME_SIZE = min(34.0, 34.0 * NAME_MAX_W / max(1.0, FACE['d'].width(NAME, 34)))
+NAME_PHONE = min(1.0, 292 / max(1.0, FACE['d'].width(NAME, NAME_SIZE)))
 
 NARROW_CSS = (f'@media (max-width:520px){{.nm{{transform:scale({NAME_PHONE:.3g})}}}}'
               '@media (max-width:300px){.L{transform:scale(.9)}.R{transform:scale(.9)}.C{transform:scale(.9)}}')
@@ -428,25 +429,33 @@ NARROW_CSS = (f'@media (max-width:520px){{.nm{{transform:scale({NAME_PHONE:.3g})
 # ---------------------------------------------------------------- header
 
 
+# The header's rows: the avatar's centre and radius, then the baselines of the name, the status and the time.
+AV_Y, AV_R = 38, 32
+NAME_Y = AV_Y + AV_R + 36
+STATUS_Y = NAME_Y + 22
+TIME_Y = STATUS_Y + 23
+
+
 def header(doc):
     c = doc.c
-    cx, cy, r = 0, 58, 48
+    cx, cy, r = 0, AV_Y, AV_R
     g, hl, sh = doc.uid('av'), doc.uid('hl'), doc.uid('sh')
     doc.defs.append(f'<linearGradient id="{g}" x1="{cx - r}" y1="{cy - r}" x2="{cx + r}" y2="{cy + r}" gradientUnits="userSpaceOnUse">'
                     f'<stop offset="0" stop-color="{c["avatarA"]}"/><stop offset=".55" stop-color="{c["avatarB"]}"/>'
                     f'<stop offset="1" stop-color="{c["avatarC"]}"/></linearGradient>')
     doc.defs.append(f'<radialGradient id="{hl}" cx="{cx - r * 0.35}" cy="{cy - r * 0.55}" r="{r * 1.1}" gradientUnits="userSpaceOnUse">'
                     f'<stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>')
-    doc.defs.append(f'<filter id="{sh}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>')
-    fw = FACE['d'].width(INITIAL, 50)
-    av = (f'<ellipse cx="{cx}" cy="{cy + 14}" rx="{r * 0.82}" ry="{r * 0.7}" fill="{c["avatarB"]}" opacity="{c["avatarShadow"]}" filter="url(#{sh})"/>'
+    doc.defs.append(f'<filter id="{sh}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="{f2(r * 0.19)}"/></filter>')
+    isz = r * 1.04
+    fw = FACE['d'].width(INITIAL, isz)
+    av = (f'<ellipse cx="{cx}" cy="{f2(cy + r * 0.29)}" rx="{f2(r * 0.82)}" ry="{f2(r * 0.7)}" fill="{c["avatarB"]}" opacity="{c["avatarShadow"]}" filter="url(#{sh})"/>'
           f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{g})"/>'
           f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{hl})"/>'
-          + doc.text(cx - fw / 2 + 1, cy + 50 * 0.36, INITIAL, 'd', 50, '#ffffff')
-          + f'<circle cx="{f2(cx + r * 0.72)}" cy="{f2(cy + r * 0.72)}" r="10.5" fill="{c["ring"]}"/>'
-          + f'<circle cx="{f2(cx + r * 0.72)}" cy="{f2(cy + r * 0.72)}" r="7" fill="{c["online"]}"/>')
+          + doc.text(cx - fw / 2 + 1, cy + isz * 0.36, INITIAL, 'd', isz, '#ffffff')
+          + f'<circle cx="{f2(cx + r * 0.72)}" cy="{f2(cy + r * 0.72)}" r="{f2(r * 0.22)}" fill="{c["ring"]}"/>'
+          + f'<circle cx="{f2(cx + r * 0.72)}" cy="{f2(cy + r * 0.72)}" r="{f2(r * 0.146)}" fill="{c["online"]}"/>')
     out = [animated('popa', T['avatar'], cx, cy, av)]
-    name = around(cx, 150, '', doc.text(cx, 151, NAME, 'd', NAME_SIZE, c['fg'], 'middle'), 'nm')
+    name = around(cx, NAME_Y - 12, '', doc.text(cx, NAME_Y, NAME, 'd', NAME_SIZE, c['fg'], 'middle'), 'nm')
     out.append(f'<g style="{entrance("up", T["name"])}">{name}</g>')
     end = T['a2'][-1] + 0.3
     windows = [(T['a1_typing'], T['a1'][0]), (T['a2_typing'], T['a2'][0])]
@@ -466,16 +475,16 @@ def header(doc):
         return f'opacity:{1 - during};animation:{name} {end:.2f}s linear'
 
     def status(label, dot_fill, style):
-        w = FACE['m'].width(label, 15)
-        sx = cx - (w + 13) / 2
-        return (f'<g style="{style}"><circle cx="{f2(sx + 4)}" cy="{176 - 5}" r="4" fill="{dot_fill}"/>'
-                + doc.text(sx + 13, 176, label, 'm', 15, c['sec']) + '</g>')
+        w = FACE['m'].width(label, 14)
+        sx = cx - (w + 12.5) / 2
+        return (f'<g style="{style}"><circle cx="{f2(sx + 4)}" cy="{f2(STATUS_Y - 4.7)}" r="3.8" fill="{dot_fill}"/>'
+                + doc.text(sx + 12.5, STATUS_Y, label, 'm', 14, c['sec']) + '</g>')
     st = (status('Active now', c['online'], toggle(doc.uid('st'), 0))
           + status('typing…', c['online'], toggle(doc.uid('st'), 1)))
     out.append(f'<g style="{entrance("up", T["status"])}">{st}</g>')
-    tm = doc.text(cx, 207, 'Today 9:41', 'm', 12.5, c['ter'], 'middle')
+    tm = doc.text(cx, TIME_Y, 'Today 9:41', 'm', 12, c['ter'], 'middle')
     out.append(f'<g style="{entrance("fade", T["time"])}">{tm}</g>')
-    return f'<svg x="50%" y="0" overflow="visible"><g class="C">{"".join(out)}</g></svg>', 212
+    return f'<svg x="50%" y="0" overflow="visible"><g class="C">{"".join(out)}</g></svg>', TIME_Y + 4
 
 # ---------------------------------------------------------------- the two adaptive chat images
 
@@ -502,8 +511,8 @@ def hero(theme):
     g, bh = sent(doc, y, Q[1], 2, T['q2'])
     parts.append(g)
     y += bh
-    parts.append(read_receipt(doc, y + 16, T['read']))
-    y += 20 + TURN + 12
+    parts.append(read_receipt(doc, y + 13, T['read']))
+    y += READ
     top = y
     g, y = received(doc, y, A2, T['a2_typing'], T['a2'])
     parts.append(g)
@@ -525,7 +534,7 @@ CHIP = {
 }
 CHIP_ICONS = {'github': 'repo', 'linkedin': 'linkedin', 'x': 'x', 'email': 'mail', 'website': 'globe'}
 CHIP_T, CHIP_STEP = 5.80, 0.08   # the first chip lands 0.4 s after the last reply (T['a2']), the rest 0.08 s apart
-CHIP_H, CHIP_SIZE, CHIP_MIN = 40, 15, 13
+CHIP_H, CHIP_SIZE, CHIP_MIN = 34, 15, 13
 CHIP_M = 4                       # side margin: with the README's space between them, chips sit 12 px apart
 CHIP_TEXT_MAX = 300 - 2 * CHIP_M - 14 - 18 - 8 - 16
 CHIP_CSS = (spring_keyframes('popa', 0.8, 0.2, 0)
@@ -579,13 +588,13 @@ def chip_label(label, kind):
 def chip(theme, i, link):
     text, size = chip_label(link['label'], link['kind'])
     cw = math.ceil(14 + 18 + 8 + FACE['m'].width(text, size) + 16) if text else 56
-    doc = Doc(theme, link['label'], cw + 2 * CHIP_M, CHIP_H + 8)
+    doc = Doc(theme, link['label'], cw + 2 * CHIP_M, CHIP_H + 4)
     doc.css.append(CHIP_CSS)
     c = CHIP[theme]
-    x, y = CHIP_M, 4
+    x, y = CHIP_M, 2
     inner = (f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{cw - 1}" height="{CHIP_H - 1}" rx="{CHIP_H / 2 - 0.5}" '
              f'fill="{c["fill"]}" stroke="{c["stroke"]}"/>'
-             + chip_icon(CHIP_ICONS.get(link['kind'], 'globe'), x + (14 if text else (cw - 18) / 2), y + 11, c['text'], c['fill'])
+             + chip_icon(CHIP_ICONS.get(link['kind'], 'globe'), x + (14 if text else (cw - 18) / 2), y + (CHIP_H - 18) / 2, c['text'], c['fill'])
              + (doc.text(x + 40, y + CHIP_H / 2 + size * 0.36, text, 'm', size, c['text']) if text else ''))
     doc.body.append(animated('popa', CHIP_T + CHIP_STEP * i, x + cw / 2, y + CHIP_H / 2, inner))
     return doc

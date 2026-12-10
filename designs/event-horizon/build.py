@@ -55,6 +55,9 @@ BH = (575, 185)
 BH_SHIFT = BH[0] - W / 2  # on desktop the hole sits this far right of the middle
 PHONE_BH_SCALE = 0.8
 PHONE_BH_Y = 120
+PHONE_BH_GLOW = 320  # the scene row where the disk's glow has faded out (on a phone the name starts about there)
+PHONE_BH_MIN = 0.7   # on a phone the hole may shrink this far (as at 540 px) to make room for a two-line role
+SQUEEZE = 10         # ... and the role may come this much closer to the name
 MID_STEPS = [(780, 0.9), (660, 0.8), (540, 0.7)]  # between phone and full width the hole shrinks a little with the name
 SHADOW_R = 110   # no stars within this radius of the hole (its shadow and photon ring)
 STARS = 230      # candidates; the ones the disk's light would cover are dropped
@@ -193,14 +196,38 @@ def role_block(theme, width):
     return d, BASE + (len(rows) - 1) * LEAD + round(SIZE * 0.45)
 
 
+def phone_room(theme):
+    """(where the disk's glow ends on a phone, free px between it and the phone name at its largest)."""
+    top = BH[1] - PHONE_BH_Y / PHONE_BH_SCALE  # the scene row at the banner's top edge on a phone
+    glow = (PHONE_BH_GLOW - top) * PHONE_BH_SCALE
+    _, _, ntop = phone_name(theme)
+    return glow, HERO_H - (HERO_H - ntop) * PHONE_MAX - glow
+
+
+def phone_hole(theme, lift):
+    """The hole's scale and vertical offset on a phone. When the name moves up by `lift` px, the hole shrinks
+    about the banner's top edge just enough that its glow still ends where the name begins."""
+    glow, room = phone_room(theme)
+    k = max(PHONE_BH_MIN, PHONE_BH_SCALE * (glow - max(0.0, lift - max(0.0, room))) / glow)
+    return k, -(BH[1] - PHONE_BH_Y / PHONE_BH_SCALE) * k
+
+
 def layout():
     """The role sits under the hero at 16 px: at full width (it scales down with the width, as the name does), and
     on a phone wrapped to the phone's width (it scales up with the width, up to PHONE_MAX). The banner's height is
-    fixed, so it holds the taller of the two."""
+    fixed and ends under the desktop role, so when the phone's role is taller it moves up: closer to the name (by
+    up to SQUEEZE), then the name moves up with it (`lift`) while the hole above shrinks a little."""
     _, hd = role_block(REF, W)
     _, hp = role_block(REF, PW)
-    role_h = max(hd, hp * PHONE_MAX)
-    return {"hd": hd, "hp": hp, "total": HERO_H + (round(GAP + role_h) if ROLE else 0)}
+    if not ROLE:
+        return {"hd": 0, "hp": 0, "lift": 0, "rlift": 0, "total": HERO_H}
+    need = max(0.0, hp * PHONE_MAX - hd)
+    squeeze = min(SQUEEZE, need)
+    glow = phone_room(REF)[0]
+    most = min(max(0.0, phone_room(t)[1]) for t in THEMES) + glow - PHONE_BH_MIN / PHONE_BH_SCALE * glow
+    lift = round(min(need - squeeze, most), 1)
+    rlift = round(squeeze + lift, 1)
+    return {"hd": hd, "hp": hp, "lift": lift, "rlift": rlift, "total": HERO_H + round(GAP + max(hd, hp * PHONE_MAX - rlift))}
 
 
 # ---------------------------------------------------------------- steps
@@ -310,11 +337,17 @@ def banner(theme, lay, dry=False):
     if t["card"]:
         # The plate's round corners: the page colour over the corners, rather than a clip path around the animation
         # (Safari redraws a clipped group on every frame). The frames' own edges are the plate's colour.
-        r, h = t["radius"], HERO_H
-        corners = (f'<g fill="{t["page"]}"><path d="M0 0H{r}A{r} {r} 0 0 0 0 {r}ZM0 {h}H{r}A{r} {r} 0 0 1 0 {h - r}Z"/>'
-                   f'<svg x="100%" overflow="visible"><path d="M0 0H-{r}A{r} {r} 0 0 1 0 {r}ZM0 {h}H-{r}A{r} {r} 0 0 0 0 {h - r}Z"/>'
-                   '</svg></g>')
-        scene = f'<rect width="100%" height="{HERO_H}" rx="{r}" fill="{t["card"]}"/>{scene}{corners}'
+        # On a phone whose name moves up, the plate ends higher too (a second plate, shown only there).
+        r = t["radius"]
+        plates = [("", HERO_H)] if not lay["lift"] else [("d", HERO_H), ("m", HERO_H - lay["lift"])]
+        rects, corners = "", ""
+        for cls, h in plates:
+            c = f' class="{cls}"' if cls else ""
+            rects += f'<rect{c} width="100%" height="{num(h)}" rx="{r}" fill="{t["card"]}"/>'
+            corners += (f'<g{c} fill="{t["page"]}"><path d="M0 0H{r}A{r} {r} 0 0 0 0 {r}ZM0 {num(h)}H{r}A{r} {r} 0 0 1 0 {num(h - r)}Z"/>'
+                        f'<svg x="100%" overflow="visible"><path d="M0 0H-{r}A{r} {r} 0 0 1 0 {r}ZM0 {num(h)}H-{r}A{r} {r} 0 0 0 0 {num(h - r)}Z"/>'
+                        '</svg></g>')
+        scene = f'{rects}{scene}{corners}'
     else:
         # Without a card, an image narrower than the scene would cut the disk's glow into a hard-edged box, so below
         # the full width its own left and right edges fade into the page too.
@@ -324,7 +357,7 @@ def banner(theme, lay, dry=False):
                  f'<stop offset="1" stop-color="{t["page"]}"/></linearGradient>')
         scene += f'<rect class="ex" width="100%" height="{HERO_H}" fill="url(#ex)"/>'
 
-    phone_dy = PHONE_BH_Y - BH[1] * PHONE_BH_SCALE
+    phone_k, phone_dy = phone_hole(theme, lay["lift"])
     style = (
         fcss
         + f".g{{fill:{t['name_fg']};animation-duration:2.6s,1.1s;animation-timing-function:cubic-bezier(.22,.61,.36,1),"
@@ -337,24 +370,27 @@ def banner(theme, lay, dry=False):
         + "".join(f"@media (max-width:{bp}px){{.bh{{transform:translate({num(BH_SHIFT * k)}px,{num(BH[1] * (1 - k))}px) "
                   f"scale({k})}}}}" for bp, k in MID_STEPS)
         + f"@media (max-width:{PHONE}px){{.d{{visibility:hidden}}.m{{visibility:visible}}"
-        f".bh{{transform:translate(0,{num(phone_dy)}px) scale({PHONE_BH_SCALE})}}}}"
+        f".bh{{transform:translate(0,{num(phone_dy)}px) scale({num(phone_k)})}}}}"
         "@media (prefers-reduced-motion:reduce){.g{animation:none}.f{animation:none;visibility:hidden}.st{visibility:visible}}"
     )
     # The name scales with the width: a nested viewport whose viewBox is the design size, pinned bottom-left.
     dname = (f'<svg class="d" width="100%" height="{HERO_H}" viewBox="0 0 {W} {HERO_H}" '
              f'preserveAspectRatio="xMinYMax meet">{dpaths}</svg>')
-    vh = round(HERO_H / PHONE_MAX)  # the phone name grows with the width up to PHONE_MAX, then stops (it would reach the hole)
-    pname = (f'<svg class="m" width="100%" height="{HERO_H}" viewBox="0 {HERO_H - vh} {PW} {vh}" '
+    ph = HERO_H - lay["lift"]  # the phone name ends `lift` px higher
+    vh = ph / PHONE_MAX  # the phone name grows with the width up to PHONE_MAX, then stops (it would reach the hole)
+    pname = (f'<svg class="m" width="100%" height="{num(ph)}" viewBox="0 {num(HERO_H - vh)} {PW} {num(vh)}" '
              f'preserveAspectRatio="xMinYMax meet">{ppaths}</svg>')
     role = ""
     if ROLE:
         y = HERO_H + GAP
         rh = total - y
+        py = y - lay["rlift"]  # on a phone the role starts higher (see layout)
+        prh = total - py
         drole, hd = role_block(theme, W)
         prole, hp = role_block(theme, PW)
         role = (f'<svg class="d" y="{y}" width="100%" height="{rh}" viewBox="0 0 {W} {rh}" '
                 f'preserveAspectRatio="xMinYMin meet"><path class="r" d="{drole}"/></svg>'
-                f'<svg class="m" y="{y}" width="100%" height="{rh}" viewBox="0 0 {PW} {num(rh / PHONE_MAX)}" '
+                f'<svg class="m" y="{num(py)}" width="100%" height="{num(prh)}" viewBox="0 0 {PW} {num(prh / PHONE_MAX)}" '
                 f'preserveAspectRatio="xMinYMin meet"><path class="r" d="{prole}"/></svg>')
     label = NP.esc(NAME + (f". {ROLE}" if ROLE else ""))
     body = f"<title>{label}</title><defs>{defs}</defs>{scene}{dname}{pname}{role}"

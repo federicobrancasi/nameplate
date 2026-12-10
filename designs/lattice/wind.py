@@ -133,4 +133,4 @@ def run(name):
         nails, seq, fam = wind_letter(L, entry, exit_, k, ok, K)
         res.append({"ch": L["ch"], "bbox": [round(v, 1) for v in L["bbox"]], "nails": nails.round(2).tolist(),
                     "seq": seq, "fam": fam})
-    return {"W": S.W, "H": S.H, "order": res, "lines": lines, "size": size}
+    return {"W": S.W, "H": S.H, "BW": S.BOARD_W, "order": res, "lines": lines, "size": size}

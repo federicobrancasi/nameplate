@@ -40,6 +40,8 @@ LEFT = HERO['left']         # the name's left edge; the text starts there too
 PHONE = 520                 # at or below this image width: the phone layout
 PHONE_K = 846 / 308         # viewBox units per px in the ~308 px phone column
 ZOOM = 1.5                  # phone: the scene zooms in about the name's left edge (less when a long name needs it)
+PHONE_GIVE = 0.1            # phone: the zoom may give way this much so the phone text ends with the desktop text
+P_SEP = 56                  # phone: from the scene's faded bottom edge to the text's first baseline
 
 THEMES = {
 	'dark': dict(bg='#0d1117', dot='#ffffff', fg='#f0f6fc', muted='#9198a1', red='#ff3b30'),
@@ -131,6 +133,19 @@ def text_lines(size, width):
 	return out
 
 
+def balanced(text, size, width):
+	"""Wrapped lines at the narrowest measure that needs no more of them (no lonely last word)."""
+	wrap = lambda w: rich_lines(NP.spans(text), FONTS, size, w, VARS)
+	rows = wrap(width)
+	if len(rows) > 1:
+		lo, hi = width * 0.4, width
+		for _ in range(12):
+			mid = (lo + hi) / 2
+			lo, hi = (lo, mid) if len(wrap(mid)) <= len(rows) else (mid, hi)
+		rows = wrap(hi)
+	return [runs for runs, _ in rows]
+
+
 def text_svg(lines, size, lead, x, y, t):
 	"""Lines at baselines y, y + lead, ...; the role in the foreground colour, the 'before' line muted."""
 	out = []
@@ -141,11 +156,12 @@ def text_svg(lines, size, lead, x, y, t):
 
 
 def layout(L):
-	"""Desktop and phone text, the zoom and crop of the phone scene, and the banner's height (viewBox units)."""
+	"""Desktop and phone text, the zoom and crop of the phone scene, and the banner's height (viewBox units).
+	The banner ends just under the desktop text; the phone layout fits in that same height."""
 	width = W - 2 * LEFT
 	desk = text_lines(20, width)
 	d_base = H + 16 + 30                         # the original README: GitHub's paragraph gap, then a 90 px line block
-	d_end = d_base + 30 * (len(desk) - 1) + 14 if desk else H
+	d_end = d_base + 30 * (len(desk) - 1) + 10 if desk else H
 	# phone: the scene zooms in about the name's left edge (less when a long name would not fit)
 	zoom = min(ZOOM, (W - 26 - LEFT) / (L['right'] - LEFT))
 	top, bottom = L['top'] - OY, L['bottom'] - OY
@@ -155,19 +171,24 @@ def layout(L):
 		return dict(desk=desk, d_base=d_base, phone=[], zoom=zoom, tx=LEFT - zoom * LEFT, ty=centred,
 					cut=H, total=int(round(d_end)))
 	# with text under it, the name moves up to the top of the scene, which ends (and fades out) a little below it;
-	# the role (or else the 'before' line) follows at 15.5 px in the phone column, smaller when it is long
-	ty = 28 - zoom * top
-	cut = ty + zoom * bottom + 26
+	# the role (or else the 'before' line) follows at 15.5 px in the phone column. When that runs past the desktop
+	# text, the phone text gets smaller and the zoom gives way a little (at most PHONE_GIVE) so both end together.
 	for p_size in (15.5, 14.5, 13.5):
 		s = p_size * PHONE_K
-		p_lines = [(runs, field == 'before') for runs, _ in rich_lines(NP.spans(CFG[field]), FONTS, s, width, VARS)]
-		p_end = cut + 64 + 1.39 * s * (len(p_lines) - 1) + 14
-		if p_end <= d_end + 30:
+		p_lines = [(runs, field == 'before') for runs in balanced(CFG[field], s, width)]
+		text_h = P_SEP + 1.39 * s * (len(p_lines) - 1) + 14
+		fit = (d_end - 28 - 26 - text_h) / (bottom - top)  # the zoom at which the phone ends with the desktop
+		if fit >= zoom * (1 - PHONE_GIVE / 2):
 			break
+	zoom = max(zoom * (1 - PHONE_GIVE), min(zoom, fit))
+	centred = H / 2 - zoom * (top + bottom) / 2
+	ty = 28 - zoom * top
+	cut = ty + zoom * bottom + 26
+	p_end = cut + text_h
 	total = int(round(max(d_end, p_end)))
 	# any room left over goes above the name, so the phone banner ends with its text (the name at most centred)
 	shift = max(0.0, min(total - p_end, centred - ty))
-	return dict(desk=desk, d_base=d_base, phone=p_lines, p_size=p_size, p_base=cut + 64 + shift, zoom=zoom,
+	return dict(desk=desk, d_base=d_base, phone=p_lines, p_size=p_size, p_base=cut + P_SEP + shift, zoom=zoom,
 				tx=LEFT - zoom * LEFT, ty=ty + shift, cut=cut + shift, total=total)
 
 

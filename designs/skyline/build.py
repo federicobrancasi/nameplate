@@ -11,18 +11,22 @@ Steps (intermediates in $NAMEPLATE_CACHE; a step is skipped when its inputs have
                        soft halo in the page colour sits under the text so it reads over a busy year
   4. flipbook.py       the loop as a flipbook: the first frame, then small WebP patches of only what changes,
                        switched by CSS step-end animations (one big animated WebP plays in slow motion in Safari)
-  5. this file         one SVG per theme, under the size limit, with the vector text on top
+  5. this file         one SVG per theme, under the size limit, with the vector text on top, cut to the rows that
+                       show something and shown a little smaller than the original (SCALE)
   6. this file         one outlined pill button per link and theme (links/<i>-<theme>.svg), as in the original
 """
 import base64
 import datetime as dt
 import hashlib
 import json
+import math
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -65,11 +69,17 @@ NAME_SIZE, NAME_TRACK, NAME_STEP = 212, 3.0, 190 / 212
 NAME_MIN = 120
 ROLE_SIZE, ROLE_STEP, BEFORE_RATIO = 46, 58 / 46, 40 / 46
 LAST_Y = 712  # the text block's last baseline stays above this, clear of the floor (the original's was 700)
+TOTAL_Y = 980  # the total's baseline, bottom right (its caption runs below it, level with the legend at the left)
 # On a phone the banner is shown at ~0.18x: there the role is set larger (in the role and "before" lines'
 # space), the "before" line and the fetch date make way, the handle grows, and the totals' caption grows onto
 # two lines (one long line would run into the sweep's date label under the front of the floor).
 PHONE = 420
-PHONE_ROLE_MAX, PHONE_HANDLE, PHONE_CAPTION = 66, 52, 56
+PHONE_ROLE_MAX, PHONE_HANDLE, PHONE_CAPTION, PHONE_CAPTION_STEP = 66, 52, 56, 50
+# The banner shows the canvas from a little above its first ink to just below its last (the frames' over the whole
+# loop, and the vector text's), a little smaller than the original's, so the city and a row of link buttons fit
+# above the fold on a laptop (1440 x 900).
+SCALE = 0.92
+PAD_TOP, PAD_DESK, PAD_PHONE = 24, 16, 18  # canvas px above the first ink, and below the last on a desktop and a phone
 
 
 def fmt(v):
@@ -174,11 +184,13 @@ def layout(cal):
 
     # The real total, bottom right.
     unit = "contribution" if cal["total"] == 1 else "contributions"
-    runs.append(run(f"{cal['total']:,}", BSD, 300, 128, 1640, 990, "ink", align="right"))
-    runs.append(run(f"{unit} in the last year", MONO, 400, 40, 1640, 1040, "ink", align="right", view="dk"))
-    runs.append(run(f"fetched {date_label(cal['fetched'])}", MONO, 400, 38, 1640, 1086, "muted", align="right", view="dk"))
+    runs.append(run(f"{cal['total']:,}", BSD, 300, 128, 1640, TOTAL_Y, "ink", align="right"))
+    runs.append(run(f"{unit} in the last year", MONO, 400, 40, 1640, TOTAL_Y + 50, "ink", align="right", view="dk"))
+    runs.append(run(f"fetched {date_label(cal['fetched'])}", MONO, 400, 38, 1640, TOTAL_Y + 96, "muted", align="right",
+                    view="dk"))
     for i, ln in enumerate((unit, "in the last year")):
-        runs.append(run(ln, MONO, 400, PHONE_CAPTION, 1640, 1044 + i * 56, "ink", align="right", view="ph"))
+        runs.append(run(ln, MONO, 400, PHONE_CAPTION, 1640, TOTAL_Y + 54 + i * PHONE_CAPTION_STEP, "ink", align="right",
+                        view="ph"))
     return runs, name_size
 
 
@@ -292,7 +304,55 @@ def pct(frame):
     return f"{min(100.0, frame / (FPS * LOOP) * 100):.3f}".rstrip("0").rstrip(".")
 
 
-def banner(theme, runs, cal, images, patches, scale=1.0):
+def frame_rows(folder, theme):
+    """(top, bottom): the first and last canvas rows that the frames draw on, over the whole loop."""
+    cache = os.path.join(folder, f"rows-{theme}.json")
+    key = open(os.path.join(folder, "key")).read()
+    if os.path.exists(cache):
+        got = json.load(open(cache))
+        if got["key"] == key:
+            return got["rows"]
+    bg = np.array([int(THEMES[theme]["bg"][i:i + 2], 16) for i in (1, 3, 5)], np.int16)
+
+    def one(k):
+        return (np.abs(FB.frame(os.path.join(folder, theme), k).astype(np.int16) - bg).max(axis=2) > 8).any(axis=1)
+
+    with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+        on = np.logical_or.reduce(list(pool.map(one, range(int(FPS * LOOP)))))
+    ys = np.nonzero(on)[0]
+    rows = [int(ys[0]), int(ys[-1]) + 1] if len(ys) else [TOP, TOP]
+    json.dump({"key": key, "rows": rows}, open(cache, "w"))
+    return rows
+
+
+def ink_rows(r):
+    """(top, bottom) of a vector run's ink, in canvas rows (from its outline's points)."""
+    d = text_path(r["font"], r["text"], r["size"], r["tracking"], {"wght": r["weight"]})[0]
+    ys, cmd, i = [], "", 0
+    for tok in re.findall(r"[A-Za-z]|-?[\d.]+", d):
+        if tok.isalpha():
+            cmd, i = tok, 0
+            continue
+        if cmd == "V" or (cmd in "MLQC" and i % 2):
+            ys.append(float(tok))
+        i += 1
+    return (TOP + r["y"] + min(ys), TOP + r["y"] + max(ys)) if ys else (TOP + r["y"], TOP + r["y"])
+
+
+def crop(runs, folder):
+    """(y0, y1): the canvas rows the banner shows, the same in both themes: from a little above the first ink to
+    just below the last, on a desktop and on a phone (each shows its own lines)."""
+    rows = [frame_rows(folder, theme) for theme in THEMES]
+    ink = {r["view"]: [] for r in runs}
+    for r in runs:
+        ink[r["view"]].append(ink_rows(r))
+    top = min([t for t, _ in rows] + [t for v in ink.values() for t, _ in v])
+    bottom = {v: max([b for _, b in rows] + [b for _, b in ink.get("both", []) + ink.get(v, [])]) for v in ("dk", "ph")}
+    y1 = max(bottom["dk"] + PAD_DESK, bottom["ph"] + PAD_PHONE)
+    return max(0, math.floor(top - PAD_TOP)), min(H, math.ceil(y1))
+
+
+def banner(theme, runs, cal, images, patches, rows, scale=1.0):
     c = THEMES[theme]
     lab = NP.esc(label(cal))
     both = [r for r in runs if r["view"] == "both"]
@@ -323,10 +383,13 @@ def banner(theme, runs, cal, images, patches, scale=1.0):
     )
     # The phone's larger lines have no halo in the frames, so they carry a thin one of their own.
     halo = f'stroke="{c["bg"]}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"'
+    y0, y1 = rows
+    vw = round(W / SCALE)
+    vx = (W - vw) / 2
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W // 2}" height="{H // 2}" viewBox="0 0 {W} {H}" '
-        f'role="img" aria-label="{lab}"><title>{lab}</title><style>{style}</style>'
-        f'<rect width="{W}" height="{H}" fill="{c["bg"]}"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W // 2}" height="{round(W / 2 * (y1 - y0) / vw)}" '
+        f'viewBox="{fmt(vx)} {y0} {vw} {y1 - y0}" role="img" aria-label="{lab}"><title>{lab}</title><style>{style}</style>'
+        f'<rect x="{fmt(vx)}" y="{y0}" width="{vw}" height="{y1 - y0}" fill="{c["bg"]}"/>'
         + "".join(imgs)
         + f'<g transform="translate(0 {TOP})">'
         + paths(both, c)
@@ -397,11 +460,12 @@ def main():
     cal = calendar(CFG["github"], CACHE)
     runs, name_size = layout(cal)
     folder = render(cal, runs)
+    rows = crop(runs, folder)
     for theme in THEMES:
         def size_of(images, patches):
-            return len(banner(theme, runs, cal, images, patches).encode())
+            return len(banner(theme, runs, cal, images, patches, rows).encode())
         images, patches, meta = flipbook(theme, folder, size_of)
-        svg = banner(theme, runs, cal, images, patches, meta["scale"])
+        svg = banner(theme, runs, cal, images, patches, rows, meta["scale"])
         NP.write(theme, svg)
         for i, link in enumerate(CFG["links"]):
             NP.write_link(i, theme, chip_svg(theme, link["label"]))

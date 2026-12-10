@@ -11,8 +11,9 @@ import { CHROME_GLSL } from './common.js';
 
 export const W = 1700;
 const REF_H = 960; // the original's height; things in its lower part move with the bottom edge
-const NAME = { size: 196, kmax: 1.0, maxW: 1400, cy: 414, half: 114 }; // the original: lines at 300 and 528
-const PILL_TOP = 696;
+const LIFT = 50; // the ring, the name and the pill sit this much higher than in the original: less sky above them
+const NAME = { size: 196, kmax: 1.0, maxW: 1400, cy: 414 - LIFT, half: 114 }; // the original: lines at 300 and 528
+const PILL_TOP = 696 - LIFT;
 
 const THEMES = {
 	dark: {
@@ -284,12 +285,12 @@ function pillBox(p) {
 }
 
 // Stack the pill and the caption from PILL_TOP down. Returns the y of everything and the bottom of the text.
-function stack(pill, cap, gap) {
-	let y = PILL_TOP;
+function stack(pill, cap, gap, top) {
+	let y = top;
 	const out = { pill: null, cap: null };
 	if (pill) { out.pill = { ...pill, y }; y += pill.h; }
 	if (cap) {
-		const step = cap.size * 1.3;
+		const step = cap.size * 1.2;
 		let c = pill ? y + gap * cap.size / 46 + cap.size : y + cap.size * 0.9;
 		out.cap = { ...cap, ys: cap.rows.map((_, i) => c + i * step) };
 		y = out.cap.ys[out.cap.ys.length - 1] + cap.size / 2;
@@ -307,7 +308,11 @@ function layout(scene) {
 		const w = Math.max(...lines.map(l => measure(`900 ${NAME.size * k}px Unbounded`, l, `${4 * k}px`)));
 		k = Math.min(k, k * NAME.maxW / w);
 	}
-	const ys = lines.length > 1 ? [NAME.cy - NAME.half * k, NAME.cy + NAME.half * k] : [NAME.cy];
+	// a name set smaller gets a flatter ring (its top stays put), so the pill and the caption move up with its bottom
+	const flat = lines.length > 1 ? 0.4 * (1 - k) * (NAME.half + 0.36 * NAME.size) : 0;
+	const ring = { ...RING, cy: RING.cy - flat, ry: RING.ry - flat };
+	const cy = NAME.cy - flat, top = PILL_TOP - 2 * flat;
+	const ys = lines.length > 1 ? [cy - NAME.half * k, cy + NAME.half * k] : [cy];
 
 	// desktop: the pill holds the role's first clause, the caption the rest of it and the "before" line
 	const items = [tail, before].filter(Boolean);
@@ -317,9 +322,9 @@ function layout(scene) {
 		desk = pillBox(one.rows.length === 1 ? one : pillText(head, 46, 40, TEXT_W, 3));
 	}
 	const dCap = captionText(items, 46, 42, TEXT_W);
-	const d = stack(desk, dCap, 20);
-	let H = d.cap ? d.bottom + 79 : d.pill ? d.bottom + 88 : 770;
-	H = Math.max(770, Math.round(H / 2) * 2);
+	const d = stack(desk, dCap, 10, top);
+	let H = d.cap ? d.bottom + 50 : d.pill ? d.bottom + 58 : 770 - LIFT - 2 * flat;
+	H = Math.max(770 - LIFT - 2 * flat, Math.round(H / 2) * 2);
 
 	// phone (the banner at ~0.18x): larger type, the role only; shrunk until it fits above the bottom edge
 	let p = null;
@@ -328,19 +333,20 @@ function layout(scene) {
 		for (let f = 1; f >= 0.7; f -= 0.05) {
 			const pp = head ? pillBox(pillText(head, Math.round(76 * f), Math.round(60 * f), 1560, 2)) : null;
 			const pc = withCap ? captionText(pItems, Math.round(62 * f), Math.round(56 * f), 1560) : null;
-			const st = stack(pp, pc, 16);
+			const st = stack(pp, pc, 8, top);
 			p = st;
-			if (st.bottom <= H - 34) break;
+			if (st.bottom <= H - 28) break;
 		}
-		if (p.bottom <= H - 34) break;
+		if (p.bottom <= H - 28) break;
 	}
-	return { k, ys, H, desk: d, phone: p };
+	return { k, ys, ring, H, desk: d, phone: p };
 }
 
 // ---------------------------------------------------------------- drawing
 
-// Things in the lower part of the original (below y 600) keep their distance to the bottom edge.
-const ly = (y, H) => (y <= 600 ? y : 600 + (y - 600) * (H - 600) / (REF_H - 600));
+// Where a thing placed at y in the original goes: lifted with the hero (things in the sky above it rise less), and
+// things in the original's lower part (below y 600) keep their distance to the bottom edge.
+const ly = (y, H) => (y <= 600 ? y - LIFT * Math.min(1, y / 300) : 600 - LIFT + (y - 600) * (H - 600 + LIFT) / (REF_H - 600));
 
 function drawBg(theme, H) {
 	const T = THEMES[theme];
@@ -455,10 +461,10 @@ function y2kStar(ctx, x, y, r) {
 	ctx.fill();
 }
 
-const RING = { cx: W / 2, cy: 420, rx: 792, ry: 252, tilt: -0.045, w0: 12, w1: 26 };
+const RING = { cx: W / 2, cy: 420 - LIFT, rx: 792, ry: 252, tilt: -0.045, w0: 12, w1: 26 };
 
-function drawRing(ctx, front) {
-	const { cx, cy, rx, ry, tilt, w0, w1 } = RING;
+function drawRing(ctx, front, ring) {
+	const { cx, cy, rx, ry, tilt, w0, w1 } = ring;
 	const N = 2400;
 	for (let i = 0; i < N; i++) {
 		const t = (i / N) * Math.PI * 2;
@@ -496,12 +502,12 @@ export async function setup(scene) {
 	const ringOpts = { radius: 13, smooth: 0.25, outline: 5, shadowBlur: 10, shadowDy: 10, round: 0 };
 	// the back half of the ring shares its field with the chrome frame around the panel
 	const ringB = makeField(W, H, ctx => {
-		drawRing(ctx, false);
+		drawRing(ctx, false, L.ring);
 		ctx.lineWidth = 13;
 		roundRect(ctx, 11, 11, W - 22, H - 22, 36);
 		ctx.stroke();
 	}, ringOpts);
-	const ringF = makeField(W, H, ctx => drawRing(ctx, true), ringOpts);
+	const ringF = makeField(W, H, ctx => drawRing(ctx, true, L.ring), ringOpts);
 	const { gl, canvas } = createGL(W, H);
 	const pr = program(gl, FS);
 	floatTexture(gl, 0, W, H, field);
@@ -519,8 +525,8 @@ export async function setup(scene) {
 		uRes: [W, H],
 		uLine: [ys[0], ys[ys.length - 1], 80 * k, 0.32],
 		uName: [W / 2, 700, 0.35, 0],
-		uOrbit: [RING.cx, RING.cy, RING.rx, RING.ry],
-		uTilt: RING.tilt,
+		uOrbit: [L.ring.cx, L.ring.cy, L.ring.rx, L.ring.ry],
+		uTilt: L.ring.tilt,
 		uRaySpin: 0,
 		uSym: 2,
 		uBob: 0,
@@ -540,7 +546,7 @@ export function theme(t) {
 	canvasTexture(gl, 1, drawBg(t, H));
 	setUniforms(gl, pr, {
 		uDark: t === 'dark' ? 1 : 0,
-		uBurst: [W / 2, 410, 28, t === 'dark' ? 0.10 : 0.16],
+		uBurst: [W / 2, L.ring.cy - 10, 28, t === 'dark' ? 0.10 : 0.16],
 		uOutline: T.outline,
 		uPage: t === 'dark' ? [13 / 255, 17 / 255, 23 / 255] : [1, 1, 1],
 		uShadow: T.shadow,

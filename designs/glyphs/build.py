@@ -63,12 +63,14 @@ VARS = {False: {'wght': MONO_WGHT}, True: {'wght': MONO_WGHT}}
 
 # The caption under the name, in hero units (2 units = 1 CSS px on the 846 px desktop column), set as
 # <text> in an embedded JetBrains Mono 500 like the original caption image (characters the font lacks fall
-# back to a system font). Desktop: 17 px lines 28 px apart. Phone (308 px, 0.18x): the role alone at
-# 13 px, so it stays readable.
+# back to a system font). Desktop: 17 px lines 28 px apart, ending right under the last line, so the link
+# buttons follow closely. Phone (358 px, 0.21x): the role alone, as large as fits in the desktop caption's
+# height (a phone never makes the desktop banner taller), its last line where the desktop's last line is.
 TEXT_W = 1600
-DESK = dict(size=34, lead=56, top=96, bottom=48)
-PHONE_SIZES = (71.5, 64, 57)
-PHONE = dict(lead=1.455, top=120, bottom=44)
+CAP = 0.73  # JetBrains Mono's cap height, em
+DESK = dict(size=34, lead=56, top=96, bottom=18)
+PHONE_SIZES = (71.5, 64, 57, 52)
+PHONE = dict(lead=1.3, top=20, bottom=18)  # top: the least room between the art and the capitals
 
 
 def frame_cells(lay, lum, cls, hi, mt, theme, lp):
@@ -195,10 +197,12 @@ def caption_block(theme, desk):
         for size in PHONE_SIZES:
             n = len(text_lines(text, size))
             lines = balanced(text, size, n)
-            h = PHONE['top'] + size * PHONE['lead'] * (len(lines) - 1) + PHONE['bottom']
-            if h <= desk_h + 70:
+            first = desk_h - PHONE['bottom'] - size * PHONE['lead'] * (len(lines) - 1)
+            if first - CAP * size >= PHONE['top']:
                 break
-        lead, y = size * PHONE['lead'], PHONE['top']
+        else:
+            first = PHONE['top'] + CAP * size
+        lead, y = size * PHONE['lead'], first
         groups = [(lines, colour)]
         bottom = PHONE['bottom']
     last = None
@@ -336,7 +340,10 @@ def build(theme, lay, data, mt, still, step=1):
            f'.p{{transform:translate({lay.project(lp0)[0]:.0f}px,{lay.project(lp0)[1]:.0f}px)}}}}')
     label = NP.esc(f"{NAME}, in big chiselled 3D letters made only of text characters, lit by a circling light."
                    + (f" {NP.plain(CFG['role'])}" if CFG['role'] else ''))
-    caption = (f'<g transform="translate(0 {art_h})"><g class="dk">{desk}</g><g class="ph">{phone}</g></g>'
+    # When the phone's caption needs more height than the desktop's, the desktop's moves down by the difference,
+    # so it still ends right above the link buttons.
+    shift = f' transform="translate(0 {cap_h - hd:.1f})"' if cap_h - hd >= 1 else ''
+    caption = (f'<g transform="translate(0 {art_h})"><g class="dk"{shift}>{desk}</g><g class="ph">{phone}</g></g>'
                if cap_h else '')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S.WIDTH} {height}" width="{S.WIDTH}" height="{height}" '
            f'role="img" aria-label="{label}"><title>{label}</title>'

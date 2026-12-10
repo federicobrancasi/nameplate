@@ -13,6 +13,7 @@ Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
 """
 import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,10 +43,17 @@ THEMES = {
 }
 
 # The role and "before" lines under the board, as in the original README: Inter 500 at 21 px and, right under
-# it, Instrument Serif italic at 20 px. On a phone (the banner is shown at ~0.36x) the role alone, larger.
+# it, Instrument Serif italic at 20 px. On a phone (the banner is shown at ~0.42x) the role alone, as large as
+# fits in the same height.
 ROLE = dict(font=INTER, size=21, var={"wght": 500, "opsz": 22}, track=-0.2)
 BEFORE = dict(font=SERIF_I, size=20, var=None, track=0.0)
 TEXT_W = 780  # widest a text line may be
+GAP = 24  # from the board to the first ink of the text (desktop)
+LEAD = 31  # from the role's last baseline to the "before" line's
+PAD = 6  # from the last ink to the bottom of the banner
+PHONE_W, PHONE_GAP, PHONE_PAD = 800, 14, 10  # the same on a phone, in banner px
+PHONE_SIZES = range(42, 27, -1)  # the phone's role: the largest of these that fits ...
+PHONE_SLACK = 8  # ... in the desktop text's height plus this (more space under the board on desktop)
 PHONE = 520  # below this image width: thicker thread and nails, the phone text block
 
 
@@ -88,34 +96,51 @@ def balanced(text, spec, size, max_w):
     return wrap(spec["font"], text, size, hi, spec["track"], spec["var"])
 
 
+def ink_y(d):
+    """Top and bottom of a text path's points (curve control points included, so a hair generous)."""
+    ys = []
+    for cmd, args in re.findall(r"([A-Za-z])([^A-Za-z]*)", d):
+        v = [float(n) for n in re.findall(r"-?\d*\.?\d+", args)]
+        ys += v if cmd == "V" else [] if cmd == "H" else v[1::2]
+    return (min(ys), max(ys)) if ys else (0.0, 0.0)
+
+
 def lines_svg(text, spec, size, max_w, fill, y0, lh, W):
-    """Centred, wrapped lines of plain text from baseline y0. Returns (svg, last baseline)."""
-    out, y = [], y0 - lh
+    """Centred, wrapped lines of plain text from baseline y0. Returns (svg, last baseline, ink top, ink bottom)."""
+    out, y, top, bot = [], y0 - lh, math.inf, -math.inf
     for ln in balanced(text, spec, size, max_w):
         d, w, _, _ = text_path(spec["font"], ln, size, spec["track"], spec["var"])
         y += lh
+        a, b = ink_y(d)
+        top, bot = min(top, y + a), max(bot, y + b)
         out.append(f'<path transform="translate({(W - w) / 2:.1f} {y:.1f})" d="{d}" fill="{fill}"/>')
-    return "".join(out), y
+    return "".join(out), y, top, bot
 
 
-def text_block(theme, phone, W):
-    """The role and 'before' lines (desktop), or the role alone, larger (phone). Returns (svg, height)."""
+def text_block(theme, W):
+    """The role and 'before' lines (desktop) and the role alone, larger (phone), in one height, each ending
+    PAD above the bottom. Returns (desktop svg, phone svg, height)."""
     t = THEMES[theme]
     role, before = NP.plain(CFG["role"]), NP.plain(CFG["before"])
-    out, y = [], 0.0
-    if phone:
-        text, spec, size, key = (role, ROLE, 42, "fg") if role else (before, BEFORE, 38, "muted")
-        if text:
-            svg, y = lines_svg(text, spec, size, TEXT_W, t[key], size * 1.38, size * 1.3, W)
-            out.append(svg)
-    else:
-        if role:
-            svg, y = lines_svg(role, ROLE, ROLE["size"], TEXT_W, t["fg"], 48, 29, W)
-            out.append(svg)
-        if before:
-            svg, y = lines_svg(before, BEFORE, BEFORE["size"], TEXT_W, t["muted"], y + 37 if role else 44, 28, W)
-            out.append(svg)
-    return "".join(out), (y + 18 if out else 0.0)
+    desk, top, bot, y = [], math.inf, -math.inf, None
+    if role:
+        svg, y, top, bot = lines_svg(role, ROLE, ROLE["size"], TEXT_W, t["fg"], 0, 29, W)
+        desk.append(svg)
+    if before:
+        svg, y, a, bot = lines_svg(before, BEFORE, BEFORE["size"], TEXT_W, t["muted"], y + LEAD if role else 0, 28, W)
+        desk.append(svg)
+        top = min(top, a)
+    if not desk:
+        return "", "", 0
+    hd = GAP + bot - top + PAD
+    text, spec, key = (role, ROLE, "fg") if role else (before, BEFORE, "muted")
+    for size in PHONE_SIZES:
+        mob, _, a, b = lines_svg(text, spec, size, PHONE_W, t[key], 0, size * 1.25, W)
+        if PHONE_GAP + b - a + PHONE_PAD <= hd + PHONE_SLACK:
+            break
+    h = math.ceil(max(hd, PHONE_GAP + b - a + PHONE_PAD))
+    return (f'<g transform="translate(0 {h - PAD - bot:.1f})">{"".join(desk)}</g>',
+            f'<g transform="translate(0 {h - PHONE_PAD - b:.1f})">{mob}</g>', h)
 
 
 def stage_svg(data, theme):
@@ -130,10 +155,11 @@ def stage_svg(data, theme):
     total = cum[-1]
     end = T0 + T_WIND
 
-    desk, hd = text_block(theme, False, W)
-    mob, hp = text_block(theme, True, W)
-    block = math.ceil(max(hd, hp))
+    desk, mob, block = text_block(theme, W)
     total_h = H + block
+    BW = data["BW"]
+    bx = (W - BW) / 2
+    k = wind.glyphs.SCALE
 
     css = f"""
 .t{{fill:none;stroke-width:{t['sw']};stroke-linecap:round}}
@@ -157,7 +183,7 @@ def stage_svg(data, theme):
            f'<defs><radialGradient id="bd" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="{t["board"][0]}"/>'
            f'<stop offset="1" stop-color="{t["board"][1]}"/></radialGradient></defs>',
            f"<style>{css}</style>",
-           f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="16" fill="url(#bd)" stroke="{t["edge"]}"/>']
+           f'<rect x="{fmt(bx + .5)}" y=".5" width="{BW - 1}" height="{H - 1}" rx="13" fill="url(#bd)" stroke="{t["edge"]}"/>']
     style_at = 3
     groups = {"a": [], "b": [], "n": []}
     spark = []
@@ -184,8 +210,11 @@ def stage_svg(data, theme):
     # the two loose ends of the thread; a one-line name ends on the right of its last letter
     (x0, y0), (x1, y1) = pts[0], pts[-1]
     lb = data["order"][-1]["bbox"]
-    curl = "q11 5 8 19" if x1 > (lb[0] + lb[2]) / 2 else "q-11 5-8 19"
-    out.append(f'<g class="t fn"><path class="k" stroke="{dye_at(t["dye"], 0)}" style="animation-delay:{T0 - 0.2:.2f}s" d="M{fmt(x0)} {fmt(y0)}q-12 5-15 19"/>'
+    def q(*v):
+        return "q" + " ".join(fmt(c * k) for c in v)
+
+    curl = q(11, 5, 8, 19) if x1 > (lb[0] + lb[2]) / 2 else q(-11, 5, -8, 19)
+    out.append(f'<g class="t fn"><path class="k" stroke="{dye_at(t["dye"], 0)}" style="animation-delay:{T0 - 0.2:.2f}s" d="M{fmt(x0)} {fmt(y0)}{q(-12, 5, -15, 19)}"/>'
                f'<path class="k" stroke="{dye_at(t["dye"], 1)}" style="animation-delay:{end:.2f}s" d="M{fmt(x1)} {fmt(y1)}{curl}"/></g>')
     # the needle: a hot point that follows the winding front
     kf = "".join(f"{100 * tt / T_WIND:.2f}%{{transform:translate({fmt(p[0])}px,{fmt(p[1])}px)}}" for tt, p in spark)

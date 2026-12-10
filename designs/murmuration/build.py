@@ -14,6 +14,7 @@ Steps (intermediates in $NAMEPLATE_CACHE; each step is skipped when its inputs h
 import base64
 import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -50,11 +51,17 @@ PHONE = 520  # px: at or below this width the banner uses its phone type
 # The hero: sky above, the name standing on its lower edge like a horizon.
 HERO_H = 440
 NAME_BASE = 419
-# The role line, as the README showed it under the hero: 16 px, 22 px paragraph gap, 24 px lines.
+# The banner starts this far down the hero, where the sky's soft top edge begins to show (above it the sky is
+# within a few levels of the page), so the banner has no empty band above the sky.
+TOP = 20
+# The role line, as the README showed it under the hero: 16 px, 22 px paragraph gap, 24 px lines. The banner
+# ends just under it, so the link buttons follow closely.
 SIZE, LEAD, GAP, BASE = 16, 24, 22, 17
-# On a phone the banner is shown at ~0.36x, so the role is set larger there.
+# On a phone the banner is shown at ~0.42x, so the role is set larger there, in the same height: the scene moves
+# up (its top is soft), and when that is not enough the role steps down in size, to no less than P_MIN.
 P_SIZE, P_LEAD, P_GAP = 36, 49, 72
-P_LIFT_MAX = 64  # on a phone the scene may move up by this much (its top is soft) to make room for the role
+P_MIN = 28
+P_LIFT_MAX = 64  # on a phone the scene may move up by this much to make room for the role
 HANG = {"A": 0.03, "V": 0.03, "W": 0.025, "Y": 0.025, "T": 0.02, "v": 0.02, "w": 0.02, "y": 0.02}
 
 MAX_BYTES = 2_700_000  # per theme, well under the 3 MB limit; the frames get what the name and role leave (in base64)
@@ -155,24 +162,34 @@ def text_line(theme, text, size, y):
 
 
 def role_block(theme, size, lead, first):
-    """The role's lines from baseline `first` down. Returns (path data, bottom)."""
+    """The role's lines from baseline `first` down. Returns (path data, bottom: just under the last line's
+    descenders)."""
     if not ROLE:
         return "", 0
     f = face(FONT, wght=THEMES[REF]["text"])
     rows = wrap(f, ROLE, size, W - 2 * INSET - 2)
     d = "".join(text_line(theme, r, size, first + i * lead) for i, r in enumerate(rows))
-    return d, first + (len(rows) - 1) * lead + size * 0.45
+    return d, first + (len(rows) - 1) * lead + size * 0.36
+
+
+def phone_role(size):
+    """The phone's role at this size: (size, lead, first baseline), its spacing scaled with it."""
+    k = size / P_SIZE
+    return size, P_LEAD * k, NAME_BASE + P_GAP * k
 
 
 def layout():
-    """Desktop and phone heights. On a phone the scene moves up a little (its top edge is soft) when the
-    larger role needs the room."""
+    """The banner's height is the desktop's: down to just under its role. On a phone the scene moves up (its top
+    edge is soft) and, if need be, the role steps down in size, so the larger role fits in the same height."""
     _, d_bottom = role_block(REF, SIZE, LEAD, HERO_H + GAP + BASE)
-    _, p_bottom = role_block(REF, P_SIZE, P_LEAD, NAME_BASE + P_GAP)
-    d_h = max(HERO_H, d_bottom)
-    lift = max(0.0, min(P_LIFT_MAX, p_bottom - d_h))
-    total = max(d_h, p_bottom - lift, HERO_H - lift)
-    return {"total": round(total + 1), "lift": round(lift)}
+    total = math.ceil(max(HERO_H + 1, d_bottom))
+    for size in range(P_SIZE, P_MIN - 1, -1):
+        _, p_bottom = role_block(REF, *phone_role(size))
+        lift = max(0, min(P_LIFT_MAX, math.ceil(p_bottom - total)))
+        if p_bottom - lift <= total:
+            break
+    total = max(total, math.ceil(p_bottom - lift))  # a very long role on a phone: the banner grows
+    return {"total": total, "lift": lift, "p_size": size}
 
 
 # ---------------------------------------------------------------- steps
@@ -279,7 +296,7 @@ def banner(theme, lay, dry=False):
     dpaths, dkeys = name_paths(dglyphs, "d", (dink[0] + dink[2]) / 2)
     ppaths, pkeys = name_paths(pglyphs, "p", (pink[0] + pink[2]) / 2)
     drole, _ = role_block(theme, SIZE, LEAD, HERO_H + GAP + BASE)
-    prole, _ = role_block(theme, P_SIZE, P_LEAD, NAME_BASE + P_GAP)
+    prole, _ = role_block(theme, *phone_role(lay["p_size"]))
     total, lift = lay["total"], lay["lift"]
     bg = t["bg"]
     # On a phone the scene moves up by `lift`; a fade in the page colour keeps its new top edge soft.
@@ -303,15 +320,15 @@ def banner(theme, lay, dry=False):
     body = (
         f"<title>{label}</title>"
         + (f"<defs>{fade}</defs>" if fade else "")
-        + f'<rect width="{W}" height="{total}" fill="{bg}"/>'
+        + f'<rect y="{TOP}" width="{W}" height="{total - TOP}" fill="{bg}"/>'
         + f'<g class="sc">{imgs}'
-        + (f'<rect class="tf" x="0" y="{lift}" width="{W}" height="36" fill="url(#tf)"/>' if lift else "")
+        + (f'<rect class="tf" x="0" y="{TOP + lift}" width="{W}" height="36" fill="url(#tf)"/>' if lift else "")
         + f'<g class="dt">{dpaths}</g><g class="ph">{ppaths}</g>'
         + (f'<path class="r dt" d="{drole}"/><path class="r ph" d="{prole}"/>' if ROLE else "")
         + "</g>"
     )
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{total}" viewBox="0 0 {W} {total}" '
-            f'role="img" aria-label="{label}"><style>{style}</style>{body}</svg>\n')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{total - TOP}" '
+            f'viewBox="0 {TOP} {W} {total - TOP}" role="img" aria-label="{label}"><style>{style}</style>{body}</svg>\n')
 
 
 def main():
@@ -323,7 +340,7 @@ def main():
     for theme in THEMES:
         svg = banner(theme, lay)
         NP.write(theme, svg)
-        print(f"{theme}: {W}x{lay['total']} (phone lift {lay['lift']}), {len(svg) / 1024:.0f} KB")
+        print(f"{theme}: {W}x{lay['total'] - TOP} (phone lift {lay['lift']}, role {lay['p_size']}), {len(svg) / 1024:.0f} KB")
     links.write_all(CFG["links"], lambda w: face(FONT, wght=w))
     print(f"done in {time.time() - t0:.0f}s")
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Wind Tunnel's link buttons, as in the original README: an outlined pill with the label in Geist Mono capitals.
 
-One SVG per link and theme (nameplate.write_link). Each image holds a 34 px pill under a 12 px top margin (the
-original's gap above the row, which also spaces the rows when they wrap on a phone) and 1 px at each side, so
-with the README's space between images the pills sit 6 px apart, as they did. Long labels set smaller, then end
-in an ellipsis, so no button passes 300 px.
+One SVG per link and theme (nameplate.write_link). Each image holds a 34 px pill with 4 px above it and 8 px under
+it (the original's 12 px that space the rows when they wrap on a phone, mostly under the pill, so the row starts
+right under the banner) and 1 px at each side, so with the README's space between images the pills sit 6 px
+apart, as they did. Long labels set smaller, then end in an ellipsis, so no button passes 300 px.
 """
 import math
 
@@ -18,7 +18,7 @@ TRACK = 0.08                 # em
 CAP = 0.71                   # Geist Mono's cap height, em
 PILL_H = 34
 PAD = 11                     # text to the pill's ends
-TOPM = 12                    # top margin inside the image
+TOPM, BOTM = 4, 8            # top and bottom margins inside the image
 SIDE = 1                     # margin at each side (+ the README's ~4 px space = the original's 6 px)
 MAX_W = 300
 THEMES = {
@@ -51,7 +51,7 @@ def link_svg(theme, label):
     text, size = fit(label)
     d, tw, _, _ = text_path(MONO, text, size, TRACK * size, VAR)
     w = math.ceil(tw + 2 * PAD)
-    W, H = w + 2 * SIDE, PILL_H + TOPM
+    W, H = w + 2 * SIDE, TOPM + PILL_H + BOTM
     x, y = SIDE + (w - tw) / 2, TOPM + PILL_H / 2 + size * CAP / 2
     a = NP.esc(label)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '

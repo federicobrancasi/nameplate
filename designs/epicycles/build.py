@@ -30,9 +30,15 @@ FADE = 1.2  # trail fades out in the last FADE seconds
 JUMP_TAIL = 0.14  # the comet's tail catches up with the pen at the end of a stroke
 
 # ---- stage geometry -----------------------------------------------------------
-W, H = 846, 460
+W = 846
+H = 436  # the plate's height; compute() sets it from the name and the lines under the plate
 NAME_W = 620.0  # width of the lockup in px
 NAME_H = 310.0  # tallest the lockup may get ("Federico / Brancasi" is 304 px; short names hit this limit)
+TOP_M, BOT_M = 52, 80  # plate top to the name, and the name to the plate's bottom (the time rule and caption)
+H_MIN = 340  # a wide, short name still gets a plate this tall
+MAX_H = 506  # the whole banner at most: with the link buttons under it, it fits above the fold of a laptop
+TEXT_GAP = 2  # plate bottom to the role's ascenders
+PAD = 3  # under the last line's descenders: the banner ends right after its ink
 BARW = 360  # length of the time rule under the name
 REF_LEN = 661.0  # pen path length (font units) of "Federico / Brancasi", drawn with 200 circles
 M = 8192  # samples per pass
@@ -69,9 +75,15 @@ def compute():
     xs = [p[0] for s in strokes for p in s]
     ys = [p[1] for s in strokes for p in s]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    S = min(NAME_W / (x1 - x0), NAME_H / (y1 - y0))
+    # The plate hugs the name; a long role or "before" line leaves it less room (and the name shrinks).
+    global H
+    _, hd = text_block("dark", phone=False)
+    below = TEXT_GAP + hd + PAD if hd else 0
+    S = min(NAME_W / (x1 - x0), NAME_H / (y1 - y0), max(120.0, MAX_H - below - TOP_M - BOT_M) / (y1 - y0))
+    name_h = (y1 - y0) * S
+    H = round(max(H_MIN, name_h + TOP_M + BOT_M))
     ox = (W - (x1 - x0) * S) / 2 - x0 * S
-    oy = (H - (y1 - y0) * S) / 2 - y0 * S - 10
+    oy = TOP_M + (H - TOP_M - BOT_M - name_h) / 2 - y0 * S
 
     def tx(p):
         return (p[0] * S + ox, p[1] * S + oy)
@@ -84,7 +96,8 @@ def compute():
     segs, weights = E.build_path(strokes_px, jump_weight=0.8, min_jump=18.0)
     z, ranges = E.sample_curve(segs, weights, M)
     co = E.fourier(z, ncirc)
-    return dict(strokes=strokes_px, dots=dots_px, z=z, ranges=ranges, co=co, S=S, ncirc=ncirc, length=length)
+    return dict(strokes=strokes_px, dots=dots_px, z=z, ranges=ranges, co=co, S=S, ncirc=ncirc, length=length,
+                name_top=y0 * S + oy, name_h=name_h)
 
 
 def fmt(v, nd=2):
@@ -254,32 +267,57 @@ def runs(items, x=0.0, y=0.0):
     return "".join(out), x
 
 
-PHONE_ZOOM = 1.3  # below 420 px wide the whole drawing is magnified about the name so it fills the column
+PHONE_ZOOM = 1.3  # below 420 px wide the drawing is magnified about the name, up to this much, to fill the column
+PHONE_ROLE = (42, 40, 38)  # phone role sizes to try, largest first: the first that leaves the name (about) its full zoom
+PH_TOP, PH_GAP, PH_PAD = 6, 26, 9  # phone: plate top to the name, name to the role, role to the banner's bottom
 FONTS = {False: SERIF, True: SERIF_IT}
 ROLE_W = 760  # widest a role line may be
 
 
-def text_block(theme, phone):
-    """Role and 'before' lines under the plate. Returns (svg, height).
+def text_block(theme, phone, role_size=None):
+    """Role and 'before' lines under the plate. Returns (svg, height), from the top of the first line's ascenders
+    (y = 0) to the bottom of the last line's descenders.
 
     Desktop: role at 31 px and the 'before' line at 19 px, as in the original README. Phone (the banner is
     shown at ~0.42x): the role alone, larger, so it stays readable.
     """
     c = THEMES[theme]
-    out, y = [], 0.0
-    role_size, before_size = (42, 0) if phone else (31, 19)
+    out, base, last = [], None, 0
+    role_size = role_size or (PHONE_ROLE[0] if phone else 31)
+    before_size = 0 if phone else 19
     if CFG["role"]:
         for line, w in rich_lines(NP.spans(CFG["role"]), FONTS, role_size, ROLE_W):
             svg, _ = rich_path(line, FONTS, role_size)
-            y += role_size * 1.29
-            out.append(f'<g transform="translate({fmt((W - w) / 2, 2)} {fmt(y - role_size * 0.36, 2)})" fill="{c["text"]}">{svg}</g>')
+            base = role_size * 0.74 if base is None else base + role_size * 1.29
+            out.append(f'<g transform="translate({fmt((W - w) / 2, 2)} {fmt(base, 2)})" fill="{c["text"]}">{svg}</g>')
+        last = role_size
     if CFG["before"] and before_size:
-        y += 8 if out else 0
-        for line, w in rich_lines(NP.spans(CFG["before"]), {False: SERIF_IT, True: SERIF_IT}, before_size, ROLE_W):
+        for n, (line, w) in enumerate(rich_lines(NP.spans(CFG["before"]), {False: SERIF_IT, True: SERIF_IT}, before_size, ROLE_W)):
             svg, _ = rich_path(line, {False: SERIF_IT, True: SERIF_IT}, before_size)
-            y += before_size * 1.47
-            out.append(f'<g transform="translate({fmt((W - w) / 2, 2)} {fmt(y - before_size * 0.42, 2)})" fill="{c["muted"]}">{svg}</g>')
-    return "".join(out), y
+            if base is None:
+                base = before_size * 0.74
+            else:
+                base += before_size * 1.47 if n else role_size * 0.36 + 3 + before_size * 1.05
+            out.append(f'<g transform="translate({fmt((W - w) / 2, 2)} {fmt(base, 2)})" fill="{c["muted"]}">{svg}</g>')
+        last = before_size
+    return "".join(out), (base + 0.215 * last if out else 0.0)
+
+
+def phone_layout(info, total_h):
+    """Where things go below 420 px wide, in the banner's one height: (role size, its top, zoom, name top, plate
+    height). The role sits at the bottom, over the plate's HUD band (hidden there), and the plate is cut above it."""
+    name_h, best = info["name_h"], None
+    for size in PHONE_ROLE:
+        _, hp = text_block("dark", phone=True, role_size=size)
+        top = total_h - PH_PAD - hp if hp else total_h
+        room = (min(H, top - PH_GAP) if hp else H - PH_TOP) - PH_TOP
+        z = min(PHONE_ZOOM, room / name_h)
+        if best is None or z > best[2] + 1e-6:
+            best = (size, top, z, room)
+        if z >= 0.97 * PHONE_ZOOM:  # a smaller role only when it buys the name a real part of its zoom
+            break
+    size, top, z, room = best
+    return size, top, z, PH_TOP + (room - z * name_h) / 2, min(H, top - 8)
 
 
 def stage_svg(theme, info, chain, origin, paths, trail_css, dots, dots_css):
@@ -288,13 +326,13 @@ def stage_svg(theme, info, chain, origin, paths, trail_css, dots, dots_css):
     vx, vy, vw, vh = 0, 0, W, H
     k = 1.0
     sw = 2.1 * k
-    zc = f"{fmt(W/2,1)}px,{fmt(H/2-10,1)}px"
-    zn = f"{fmt(-W/2,1)}px,{fmt(-(H/2-10),1)}px"
 
     desk, hd = text_block(theme, phone=False)
-    mob, hp = text_block(theme, phone=True)
-    block_h = math.ceil(max(hd, hp) + (14 if max(hd, hp) else 0))
-    total_h = H + block_h
+    total_h = math.ceil(H + TEXT_GAP + hd + PAD) if hd else H
+    p_size, p_top, p_zoom, p_name, p_h = phone_layout(info, total_h)
+    mob, hp = text_block(theme, phone=True, role_size=p_size)
+    phone_all = (f"translate({fmt(W/2,1)}px,{fmt(p_name,2)}px) scale({p_zoom:.4f}) "
+                 f"translate({fmt(-W/2,1)}px,{fmt(-info['name_top'],2)}px)")
 
     css = f"""
 svg{{overflow:hidden}}
@@ -328,7 +366,8 @@ svg{{overflow:hidden}}
 {chr(10).join(trail_css)}
 {chr(10).join(dots_css)}
 @media (max-width:420px){{
-.all{{transform:translate({zc}) scale({PHONE_ZOOM}) translate({zn})}}
+.all{{transform:{phone_all}}}
+.pl{{clip-path:url(#platep)}}
 .r1,.r2,.r3{{stroke-width:1.6}}
 .a1,.a2,.a3{{stroke-width:1.5}}
 .ink{{stroke-width:3.8}}
@@ -348,6 +387,7 @@ svg{{overflow:hidden}}
     body.append(
         "<defs>"
         f'<clipPath id="plate"><rect width="{W}" height="{H}"/></clipPath>'
+        f'<clipPath id="platep"><rect width="{W}" height="{fmt(p_h,1)}"/></clipPath>'
         f'<radialGradient id="sp" gradientUnits="userSpaceOnUse" cx="{fmt(ox,1)}" cy="{fmt(oy,1)}" r="330" '
         f'gradientTransform="translate({fmt(ox,1)} {fmt(oy,1)}) scale(1 .52) translate({fmt(-ox,1)} {fmt(-oy,1)})">'
         f'<stop offset="0" stop-color="{c["spot"]}" stop-opacity="{c["spot_a"]}"/><stop offset=".55" stop-color="{c["spot"]}" stop-opacity="{c["spot_a"]*0.38:.2f}"/>'
@@ -420,13 +460,14 @@ svg{{overflow:hidden}}
     for n, (dx, dy) in enumerate(dots):
         body.append(f'<circle class="dot" cx="{fmt(dx,1)}" cy="{fmt(dy,1)}" r="{2.7*k:g}" style="animation-name:d{n}"/>')
     body.append(chain)
-    text = (f'<g transform="translate(0 {H})"><g class="dk">{desk}</g><g class="ph">{mob}</g></g>' if block_h else "")
+    text = (f'<g class="dk" transform="translate(0 {H + TEXT_GAP})">{desk}</g>' if hd else "") + (
+        f'<g class="ph" transform="translate(0 {fmt(p_top, 2)})">{mob}</g>' if hp else "")
     label = NP.esc(f"{NAME}, written in script by a chain of {2 * info['ncirc']} rotating circles."
                    + (f" {NP.plain(CFG['role'])}" if CFG["role"] else ""))
     size = f'width="{W}" height="{total_h}" viewBox="0 0 {W} {total_h}"'
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" {size} role="img" aria-label="{label}"><title>{label}</title>'
-        f"<style>{css}</style>" + body[0] + '<g clip-path="url(#plate)"><g class="all">' + "".join(body[1:]) + "</g></g>"
+        f"<style>{css}</style>" + body[0] + '<g class="pl" clip-path="url(#plate)"><g class="all">' + "".join(body[1:]) + "</g></g>"
         + text + "</svg>"
     )
 
@@ -435,14 +476,14 @@ def link_svg(theme, label):
     """A link button in the plate's style: the label in Geist Mono capitals, an accent arrow, a hairline under it."""
     c = THEMES[theme]
     items = [(label.upper(), MONO, 12.5, 0, 1.1, {"wght": 480}), (" ↗", MONO, 12.5, 0, 0, {"wght": 400}, c["accent"])]
-    svg_t, w_t = runs(items, x=0, y=19)
+    svg_t, w_t = runs(items, x=0, y=11)  # the capitals start 2 px from the top: no built-in margin above
     w = math.ceil(w_t + 2)
     pad = 12
     W_ = w + 2 * pad
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_}" height="34" viewBox="0 0 {W_} 34" role="img" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_}" height="28" viewBox="0 0 {W_} 28" role="img" '
         f'aria-label="{NP.esc(label)}" fill="{c["text"]}"><g transform="translate({pad} 0)">{svg_t}</g>'
-        f'<path d="M{pad} 26.5H{w + pad}" stroke="{c["muted"]}" stroke-opacity=".55" stroke-width="1" fill="none"/></svg>'
+        f'<path d="M{pad} 18.5H{w + pad}" stroke="{c["muted"]}" stroke-opacity=".55" stroke-width="1" fill="none"/></svg>'
     )
 
 

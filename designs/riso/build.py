@@ -380,7 +380,7 @@ def layout():
 		if i < len(lines) - 1:
 			b += NAME_LEAD * size
 	desc = DISPLAY.ink_box(lines[-1], size)[1]
-	y0 = b + max(56, desc + 44)  # first line under the name
+	y0 = b + max(48, desc + 36)  # first line under the name
 
 	# desktop: the role on one line if it fits at a readable size, else wrapped; then "before" in mono
 	desk = []
@@ -392,13 +392,13 @@ def layout():
 		else:
 			for i, l in enumerate(wrap(TEXT, ROLE, ROLE_MIN + 2, TEXT_W)):
 				desk.append(('role', l, ROLE_MIN + 2, y + i * ROLE_LEAD))
-		y = desk[-1][3] + 38
+		y = desk[-1][3] + 34
 	if BEFORE:
 		for i, l in enumerate(wrap(MONO, BEFORE, BEFORE_SIZE, TEXT_W - DOTS_W)):
 			desk.append(('before', l, BEFORE_SIZE, y + i * BEFORE_LEAD))
-	desk_bottom = (desk[-1][3] + 34) if desk else (b + max(34, desc + 24))
+	desk_bottom = (desk[-1][3] + 28) if desk else (b + max(34, desc + 24))
 
-	# phone: the role alone, in balanced lines, as large as fits without making the poster much taller
+	# phone: the role alone, in balanced lines, as large as fits without making the poster taller
 	phone = []
 	text = ROLE or BEFORE
 	if text:
@@ -407,10 +407,10 @@ def layout():
 			ls = balanced(font, text, ps, TEXT_W)
 			lead = ps * 1.15
 			phone = [(l, ps, y0 + i * lead) for i, l in enumerate(ls)]
-			if phone[-1][2] + 26 <= desk_bottom + 40:
+			if phone[-1][2] + 20 <= desk_bottom + 4:
 				break
-	phone_bottom = (phone[-1][2] + 26) if phone else desk_bottom
-	H = int(math.ceil(max(desk_bottom, phone_bottom) + 10))
+	phone_bottom = (phone[-1][2] + 20) if phone else desk_bottom
+	H = int(math.ceil(max(desk_bottom, phone_bottom) + 6))
 	return dict(lines=name, size=size, desk=desk, phone=phone, phone_font=TEXT if ROLE else MONO, H=H)
 
 
@@ -418,7 +418,7 @@ def layout():
 
 def hero(theme, L):
 	H = L['H']
-	sx, sy, sw, sh = 10, 8, W - 20, H - 18
+	sx, sy, sw, sh = 10, 8, W - 20, H - 14
 	extra = ripple_css('sd', 7.2) + """
 .phone{visibility:hidden}
 @media (max-width:520px){.desk{visibility:hidden}.phone{visibility:visible}}

@@ -9,8 +9,9 @@ line first), the way a printer facing the customer does, so the receipt reads to
 ends up right under the tear bar. Every line comes from the config: the name in triple size, the role's
 first clause as the header, the cashier's first name, the *emphasised* parts of the role as items for NOW
 and the 'before' line as items for BEFORE, and a Code 128 barcode of the website (left out without one).
-Text is Martian Mono glyph outlines (one <path> per glyph, placed with <use>). Below 520 px (a phone) the
-SVG zooms in on the printer and the top of the receipt. Each link is a tear-off coupon of its own under it.
+Text is Martian Mono glyph outlines (one <path> per glyph, placed with <use>). The scene is drawn at ZOOM of its
+size, so the printer and its receipt fit above the fold; below 520 px (a phone) the SVG zooms in on the printer
+and the top of the receipt. Each link is a tear-off coupon of its own under it.
 """
 import math
 import os
@@ -27,9 +28,11 @@ from receipt import Ink, barcode_path, code128, face, fmt, printable, stops, tor
 CFG = NP.config()
 NAME = CFG['name']
 
-# ---------------------------------------------------------------- geometry (CSS px at 846 px)
+# ---------------------------------------------------------------- geometry (scene px; the banner is 846 px wide)
 W = 846
 CX = W / 2
+ZOOM = 0.66                  # the scene's size in the banner (1 = scene px are CSS px at 846 px)
+PHONE_ZOOM = 1.32            # on a phone: the scene's middle 641 px fill the banner
 BL, BR = 150, 696            # printer body
 BT, BB = 10, 172             # printer top and bottom (incl. the visible front face)
 FRONT = 157                  # edge between the top surface and the front face
@@ -89,7 +92,7 @@ THEMES = {
 }
 
 # ---------------------------------------------------------------- the receipt, top to bottom
-R = 24
+R = 22
 
 
 def T(segs, h=R, sx=1, sy=1, tone='ink'):
@@ -114,7 +117,7 @@ def lead(a, b):
 
 
 def rule(ch):
-    return T([(0, ch * COLS, 'dots')], h=21)
+    return T([(0, ch * COLS, 'dots')], h=16)
 
 
 def wrap(text, width):
@@ -238,7 +241,7 @@ def name_rows(name):
     lines = [one] if len(one) <= COLS / 3 else [printable(ln.upper(), f) for ln in NP.split_two(name)]
     longest = max(len(ln) for ln in lines)
     s = 3 if longest <= COLS / 3 else 2 if longest <= COLS / 2 else COLS / longest
-    h = round(61 * s / 3 * 2) / 2
+    h = round(58 * s / 3 * 2) / 2
     rows = []
     for i, ln in enumerate(lines):
         over = max([f.top(ch) for ch in ln if ch != ' '] + [0]) - 0.8 * f.upm
@@ -249,15 +252,28 @@ def name_rows(name):
     return rows
 
 
+def accent_room(rows):
+    """A line with accented capitals ('ML AT ETH ZÜRICH') gets the room its accents need under the line above."""
+    out = []
+    for r in rows:
+        if r['kind'] == 'text' and r['sy'] == 1 and out and out[-1]['kind'] == 'text':
+            top = max([FACES['b' if st == 'b' else 'r'].top(ch) for _, s, st in r['segs'] for ch in s if ch != ' '] + [0])
+            over = (top - 0.8 * FACES['r'].upm) / FACES['r'].upm * FS - (R - 0.8 * FS - 1.3)
+            if over > 0:
+                out.append(gap(math.ceil(over)))
+        out.append(r)
+    return out
+
+
 def build_rows(header=4, now=3, before=4):
     """The receipt's rows, top to bottom, with at most `header` lines of role header, `now` NOW items and
     `before` BEFORE items (each item at most two rows)."""
     p = lambda t: printable(t, FACES['r'])
-    rows = [gap(20)] + name_rows(NAME) + [gap(10)]
+    rows = [gap(14)] + name_rows(NAME) + [gap(8)]
     if CFG['role']:
         head = shorten(p(role_header(CFG['role'])), lambda t: len(wrap(t, COLS)) <= header)
         rows += [T(center(ln)) for ln in wrap(head, COLS)]
-    rows += [gap(4), rule('='), T(split('DATE: TODAY', 'TIME: NOW'))]
+    rows += [gap(2), rule('='), T(split('DATE: TODAY', 'TIME: NOW'))]
     cashier = p('CASHIER: ' + NP.first_name(NAME).upper())[:COLS]
     if len(cashier) + 1 + len('GUEST: YOU') <= COLS:
         rows.append(T(split(cashier, 'GUEST: YOU')))
@@ -270,25 +286,28 @@ def build_rows(header=4, now=3, before=4):
         for a, b in items:
             rows += lead_rows(a, b)
         rows.append(rule('-'))
-    rows += [T([(0, 'TOTAL', 'b'), (COLS - 4, '0.00', 'b')], h=50, sy=2),
+    rows += [T([(0, 'TOTAL', 'b'), (COLS - 4, '0.00', 'b')], h=46, sy=2),
              T(center('(VISITS ARE ALWAYS FREE)'), tone='ink2')]
     url = site(CFG['website']) if CFG['website'] else ''
     if url:
         shown = p(url)
         sx = min(1.0, COLS / len(shown))
-        rows += [gap(13), dict(kind='barcode', h=BAR_H, modules=code128(url)), gap(2),
-                 T(center(shown, 'r', sx), h=24, sx=sx, tone='ink2')]
-    rows += [gap(7), T(center('THANK YOU FOR VISITING', 'b')), T(center('** CUSTOMER COPY **'), h=22, tone='ink2'),
-             gap(20)]
-    return rows
+        rows += [gap(9), dict(kind='barcode', h=BAR_H, modules=code128(url)), gap(1),
+                 T(center(shown, 'r', sx), h=22, sx=sx, tone='ink2')]
+    rows += [gap(6), T(center('THANK YOU FOR VISITING', 'b')), T(center('** CUSTOMER COPY **'), h=21, tone='ink2'),
+             gap(14)]
+    return accent_room(rows)
+
+
+UNDER = 16                           # scene px under the torn end's mean line
 
 
 def height(rows):
-    return int(math.ceil(SLOT + sum(r['h'] for r in rows) + 22))
+    return int(math.ceil(SLOT + sum(r['h'] for r in rows) + UNDER))
 
 
-BAR_H = 50
-MAX_H = 1000                         # px at 846: a long role and 'before' give fewer header lines and items
+BAR_H = 42
+MAX_H = 760                          # scene px: a long role and 'before' give fewer header lines and items
 ROWS = build_rows()
 for _limits in ((4, 3, 3), (4, 2, 3), (3, 2, 2), (2, 1, 2), (2, 1, 1)):
     if height(ROWS) <= MAX_H:
@@ -300,7 +319,8 @@ for r in ROWS:
     PLACED.append((_y, r))
     _y += r['h']
 PAPER_END = _y                       # mean y of the torn end, once everything is printed
-H = int(math.ceil(PAPER_END + 22))
+H = int(math.ceil(PAPER_END + UNDER))
+OUT_H = int(math.ceil(H * ZOOM))     # the banner's height
 
 # the torn end: the previous customer's tear, curling up a little
 EDGE = torn(PX0 + 1.5, PX1 - 1.5, PAPER_END, seed=5, depth=(5.0, 7.2), rise=(-1.2, 0.4), step=(4.6, 5.5))
@@ -370,9 +390,9 @@ def feed_css():
         '@keyframes sway{0%%,100%%{transform:skewX(0)}28%%{transform:skewX(.32deg)}72%%{transform:skewX(-.26deg)}}'
         '.sway{transform-origin:%spx %dpx;animation:sway 5.2s ease-in-out %.2fs infinite}'
         '.pf{visibility:hidden}'
-        '@media (max-width:520px){.stage{transform:translate(%.1fpx,-4px) scale(%.4f)}.pf{visibility:visible}}'
+        '@media (max-width:520px){.fit{transform:translate(%.1fpx,-4px) scale(%.4f)}.pool{transform:none}.pf{visibility:visible}}'
         '@media (prefers-reduced-motion:reduce){.feed,.buzz,.led,.blink,.glow,.sway{animation:none}}'
-    ) % (''.join(kf), total, T0, buzz_n, T0, blink_n, end + 0.3, fmt(CX), SLOT, end + 0.15, -(CX - 300) * (W / 600), W / 600)
+    ) % (''.join(kf), total, T0, buzz_n, T0, blink_n, end + 0.3, fmt(CX), SLOT, end + 0.15, CX * (1 - PHONE_ZOOM), PHONE_ZOOM)
     return css, end
 
 
@@ -407,7 +427,7 @@ class Scene:
         d.append('<linearGradient id="side" x1="0" x2="1">%s</linearGradient>' % stops(
             [(0, 'rgba(0,0,0,0)'), (1, t['paper_shadow'])]))
         d.append('<radialGradient id="ends" gradientUnits="userSpaceOnUse" cx="%s" cy="%d" r="%d" '
-                 'gradientTransform="translate(%s %d) scale(1 0.075) translate(-%s -%d)">%s</radialGradient>' % (
+                 'gradientTransform="translate(%s %d) scale(1 0.055) translate(-%s -%d)">%s</radialGradient>' % (
                      fmt(CX), PAPER_END, PW * 0.62, fmt(CX), PAPER_END, fmt(CX), PAPER_END,
                      stops([(0, t['end_shadow']), (1, 'rgba(0,0,0,0)')])))
         out = []
@@ -424,7 +444,7 @@ class Scene:
             fmt(PX0 - 7), top, PAPER_END - top))
         out.append('<rect x="%s" y="%d" width="7" height="%d" fill="url(#side)" transform="translate(%s 0) scale(-1 1) translate(-%s 0)"/></g>' % (
             fmt(PX1), top, PAPER_END - top, fmt(PX1 + 3.5), fmt(PX1 + 3.5)))
-        out.append('<rect x="%s" y="%d" width="%d" height="%d" fill="url(#ends)" transform="translate(0 6)"/>' % (
+        out.append('<rect x="%s" y="%d" width="%d" height="%d" fill="url(#ends)" transform="translate(0 3)"/>' % (
             fmt(CX - PW * 0.62), PAPER_END - 40, PW * 1.24, 80))
         out.append('<path d="%s" fill="%s"/>' % (PAPER, t['paper']))
         out.append('<path d="%s" fill="url(#curl)"/>' % PAPER)
@@ -549,7 +569,10 @@ class Scene:
         pool = fall = ''
         if t['pool']:
             self.defs.append('<radialGradient id="pool">%s</radialGradient>' % stops(t['pool']))
-            pool = '<ellipse cx="%s" cy="%d" rx="%d" ry="%d" fill="url(#pool)"/>' % (fmt(CX), H / 2, W / 2 - 12, H / 2 - 6)
+            # the light pool fills the banner on a phone and narrows to the scene on a desktop
+            pool = ('<ellipse class="pool" cx="%s" cy="%s" rx="%d" ry="%s" fill="url(#pool)" '
+                    'transform="translate(%s 0) scale(%s 1)"/>' % (
+                        fmt(CX), fmt(OUT_H / 2), W / 2 - 12, fmt(OUT_H / 2 - 6 * ZOOM), fmt(CX * (1 - ZOOM)), fmt(ZOOM)))
         if t['fall']:
             self.defs.append('<linearGradient id="fall" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="%d" y2="%d">%s'
                              '</linearGradient>' % (BB, PAPER_END + 10, stops(
@@ -558,16 +581,18 @@ class Scene:
         stage = ''.join([under, body,
                          '<g clip-path="url(#out)"><g class="feed"><g class="sway">%s</g></g></g>' % paper,
                          front, fall])
+        # the scene at ZOOM, centred (on a phone the CSS above zooms in on it instead)
+        fit = 'translate(%s 0) scale(%s)' % (fmt(CX * (1 - ZOOM)), fmt(ZOOM))
         # on a phone the stage is cropped: let the receipt run out into the page instead of a hard cut
         bg = '#0d1117' if self.theme == 'dark' else '#ffffff'
         self.defs.append('<linearGradient id="pfade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="%s" '
                          'stop-opacity="0"/><stop offset="1" stop-color="%s"/></linearGradient>' % (bg, bg))
-        pf = '<rect class="pf" y="%d" width="%d" height="70" fill="url(#pfade)"/>' % (H - 70, W)
+        pf = '<rect class="pf" y="%d" width="%d" height="60" fill="url(#pfade)"/>' % (OUT_H - 60, W)
         label = NP.esc(alt())
         return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" '
                 'aria-label="%s"><title>%s</title>'
-                '<style>%s</style><defs>%s%s</defs>%s<g class="stage">%s</g>%s</svg>') % (
-            W, H, W, H, label, label, css, ''.join(self.defs), self.ink.defs(), pool, stage, pf)
+                '<style>%s</style><defs>%s%s</defs>%s<g class="fit" transform="%s"><g class="stage">%s</g></g>%s</svg>') % (
+            W, OUT_H, W, OUT_H, label, label, css, ''.join(self.defs), self.ink.defs(), pool, fit, stage, pf)
 
 
 # ---------------------------------------------------------------- coupons (the links)
@@ -680,7 +705,7 @@ def main():
         for i, link in enumerate(CFG['links']):
             NP.write_link(i, theme, coupon(i, link, theme))
     _, end = feed_css()
-    print('%s: %dx%d, %d rows, printing ends at %.2fs' % (NAME, W, H, sum(r['kind'] != 'gap' for r in ROWS), end))
+    print('%s: %dx%d, %d rows, printing ends at %.2fs' % (NAME, W, OUT_H, sum(r['kind'] != 'gap' for r in ROWS), end))
 
 
 if __name__ == '__main__':

@@ -13,7 +13,8 @@ Steps (intermediates in $NAMEPLATE_CACHE):
   3. this file    encodes every frame as its own small WebP (Pillow; the qualities step down if a banner would pass
                   2.9 MB) and stacks them in one SVG per theme: aurora frames, halo, the text as vector paths,
                   the drops' shadow, glass frames. One step-end CSS animation with a per-frame delay shows each
-                  frame in turn, so the loop keeps full speed in Safari.
+                  frame in turn, so the loop keeps full speed in Safari. The banner keeps only the rows where
+                  something shows, so the link buttons sit right under it.
   4. links.py     the link buttons: the original's glass pills (pills.mjs renders them with the same engine)
 """
 import base64
@@ -21,6 +22,7 @@ import gzip
 import hashlib
 import io
 import json
+import math
 import os
 import subprocess
 import time
@@ -262,6 +264,7 @@ class Layers:
             hb = self.meta["variants"][key]["halo"]
             self.halos[key] = hb and {"box": self.box(hb, self.meta["variants"][key]["haloScale"]),
                                       "data": webp(load(os.path.join(self.dir, f"{key}-halo.gz"), hb), 90, alpha=True)}
+        self.rows = crop(self, variants)
 
     @staticmethod
     def box(b, scale):
@@ -317,6 +320,47 @@ class Layers:
             self.encode(part)
 
 
+# ---- the banner's rows -------------------------------------------------------------------------------------
+# The 1440 x 720 design space has empty room above and below the aurora. The banner keeps only the rows where
+# something shows over the loop (the aurora at its fullest, the drop's shadow, the glass and the text), so the
+# link buttons sit right under it; the cut edges fade into the page, so the aurora keeps its soft top and bottom.
+INK = 14  # a pixel shows when it differs from the page by more than this (luminance, 0..255)
+TOP = 14  # px of the aurora's soft glow kept above its first ink
+BOTTOM = -2  # px from the aurora's last ink (at its fullest) to the cut: its faint lowest edge goes into the bottom fade
+# px: each cut edge fades into the page over this much (the top's longer, in the aurora's soft glow; the bottom's
+# short, so the buttons follow closely); the glass and the text stay clear of it
+FADE, FADE_BOTTOM = 10, 6
+LUMA = np.array([0.299, 0.587, 0.114], np.float32)
+
+
+def crop(layers, variants):
+    """(y0, y1): the rows of the banner that show something over the loop, in display px."""
+    page = (hexrgb(THEMES[layers.th]["bg"]) * 255).astype(np.float32)
+
+    def rows(part):
+        out = []
+        for f, b, scale in layers.frames(part):
+            if not b:
+                continue
+            a = load(os.path.join(layers.dir, f), b)
+            show = (np.abs(a[..., :3].astype(np.float32) - page) * LUMA).sum(axis=2)
+            if part != "bg":
+                show *= a[..., 3] / 255
+            ys = np.nonzero((show > INK).any(axis=1))[0]
+            if len(ys):
+                out.append(((b["y"] + ys[0]) / scale * K, (b["y"] + ys[-1] + 1) / scale * K))
+        return out
+
+    soft = rows("bg") + rows("s")
+    solid = [r for k, _, _ in variants for r in rows(k)]
+    for _, _, lay in variants:
+        for kind, size in (("name", lay["name_size"]), ("role", lay["role_size"])):
+            solid += [((y - 0.95 * size) * K, (y + 0.25 * size) * K) for _, _, y in lay["paths"][kind]]
+    y0 = min([t - TOP for t, _ in soft] + [t - FADE for t, _ in solid])
+    y1 = max([b + BOTTOM for _, b in soft] + [b + FADE_BOTTOM for _, b in solid])
+    return max(0, math.floor(y0)), min(round(H * K), math.ceil(y1))
+
+
 # ---- the SVG -----------------------------------------------------------------------------------------------
 def image(cls, delay, box, data):
     x, y, w, h = box
@@ -348,7 +392,10 @@ def text_svg(th, lay):
 
 
 def svg(th, layers, variants):
-    WD, HD = round(W * K), round(H * K)
+    WD = round(W * K)
+    y0, y1 = layers.rows
+    HD = y1 - y0
+    bg = THEMES[th]["bg"]
     enc = layers.enc
     nb, n = len(enc["bg"]), len(enc["s"])
     calm_b, calm_g = int(CALM * BG_FPS) % nb, int(CALM * FPS) % n
@@ -364,9 +411,11 @@ def svg(th, layers, variants):
     css.append("@media (prefers-reduced-motion:reduce){.b,.g{animation:none}.c{opacity:1}}")
     label = NP.esc(f"{NAME}." + (f" {ROLE}." if ROLE else "") + " A drop of liquid glass drifts over the name in an aurora of light.")
     group = lambda key, body: (f'<g class="{key}">{body}</g>' if two else f"<g>{body}</g>")
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{WD}" height="{HD}" viewBox="0 0 {WD} {HD}" role="img" aria-label="{label}">',
-           f"<title>{label}</title><style>{''.join(css)}</style>",
-           f'<rect width="{WD}" height="{HD}" fill="{THEMES[th]["bg"]}"/>',
+    fade = "".join(f'<linearGradient id="{i}" x1="0" x2="0" y1="{a}" y2="{1 - a}"><stop offset="0" stop-color="{bg}"/>'
+                   f'<stop offset="1" stop-color="{bg}" stop-opacity="0"/></linearGradient>' for i, a in (("t", 0), ("u", 1)))
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{WD}" height="{HD}" viewBox="0 {y0} {WD} {HD}" role="img" aria-label="{label}">',
+           f"<title>{label}</title><style>{''.join(css)}</style><defs>{fade}</defs>",
+           f'<rect y="{y0}" width="{WD}" height="{HD}" fill="{bg}"/>',
            flipbook("b", enc["bg"], calm_b)]
     # bottom to top: the aurora, the halo and the text (per layout), the drops' shadow, the glass (per layout)
     for key, _, lay in variants:
@@ -375,6 +424,7 @@ def svg(th, layers, variants):
     out.append(flipbook("g", enc["s"], calm_g))
     for key, _, _ in variants:
         out.append(group(key, flipbook("g", enc[key], calm_g)))
+    out.append(f'<rect y="{y0}" width="{WD}" height="{FADE}" fill="url(#t)"/><rect y="{y1 - FADE_BOTTOM}" width="{WD}" height="{FADE_BOTTOM}" fill="url(#u)"/>')
     out.append("</svg>")
     return "\n".join(out)
 

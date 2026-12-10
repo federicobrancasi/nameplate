@@ -55,7 +55,10 @@ NAME_BASE = 429
 SIZE, LEAD, GAP, BASE = 16, 24, 22, 17
 # On a phone the banner is shown at ~0.36x, so the role is set larger there.
 P_SIZE, P_LEAD, P_GAP = 36, 49, 72
-P_LIFT_MAX = 64  # on a phone the scene may move up by this much (its top is soft) to make room for the role
+P_LIFT_MAX = 128  # on a phone the scene may move up by this much (its top is soft) to make room for the role
+# The desktop banner is at most D_MAX tall, so with its buttons it fits above the fold of a 1440x900 laptop: a longer
+# role moves the scene up (by at most D_LIFT_MAX; its top is soft).
+D_MAX, D_LIFT_MAX = 492, 48
 HANG = {"A": 0.03, "V": 0.03, "W": 0.025, "Y": 0.025, "T": 0.02, "v": 0.02, "w": 0.02, "y": 0.02}
 
 LOOP = 8.0
@@ -168,14 +171,16 @@ def role_block(theme, size, lead, first):
 
 
 def layout():
-    """Desktop and phone heights. On a phone the scene moves up a little (its top edge is soft) when the
-    larger role needs the room."""
+    """The banner's height and how far the scene moves up (its top edge is soft): `d_lift` on desktop, when a long
+    role would make the banner taller than D_MAX, and `lift` on a phone, so its larger role ends where the desktop
+    role does. The banner ends just under the desktop role."""
     _, d_bottom = role_block(REF, SIZE, LEAD, HERO_H + GAP + BASE)
     _, p_bottom = role_block(REF, P_SIZE, P_LEAD, NAME_BASE + P_GAP)
-    d_h = max(HERO_H, d_bottom)
-    lift = max(0.0, min(P_LIFT_MAX, p_bottom - d_h))
-    total = max(d_h, p_bottom - lift, HERO_H - lift)
-    return {"total": round(total + 1), "lift": round(lift)}
+    d_end = max(HERO_H, d_bottom) + 1
+    d_lift = round(max(0.0, min(D_LIFT_MAX, d_end - D_MAX)))
+    lift = round(max(d_lift, min(P_LIFT_MAX, p_bottom + 1 - (d_end - d_lift))))
+    total = max(d_end - d_lift, p_bottom + 1 - lift, HERO_H - lift)
+    return {"total": round(total), "d_lift": d_lift, "lift": lift}
 
 
 # ---------------------------------------------------------------- steps
@@ -277,9 +282,10 @@ def banner(theme, lay, dry=False):
     ppaths, pkeys = name_paths(pglyphs, "p", (pink[0] + pink[2]) / 2)
     drole, _ = role_block(theme, SIZE, LEAD, HERO_H + GAP + BASE)
     prole, _ = role_block(theme, P_SIZE, P_LEAD, NAME_BASE + P_GAP)
-    total, lift = lay["total"], lay["lift"]
+    total, lift, d_lift = lay["total"], lay["lift"], lay["d_lift"]
     bg = t["bg"]
-    # On a phone the scene moves up by `lift`; a fade in the page colour keeps its new top edge soft.
+    # The banner shows the scene from y = d_lift down (on desktop), and on a phone it moves up by `lift` in all;
+    # a fade in the page colour keeps the new top edge soft.
     fade = ""
     if lift:
         fade = (f'<linearGradient id="tf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{bg}"/>'
@@ -293,21 +299,22 @@ def banner(theme, lay, dry=False):
         + dkeys + pkeys
         + ".st,.ph,.tf{visibility:hidden}"
         f"@media (max-width:{PHONE}px){{.dt{{visibility:hidden}}.ph,.tf{{visibility:visible}}"
-        + (f".sc{{transform:translateY(-{lift}px)}}" if lift else "") + "}"
+        + (f".sc{{transform:translateY(-{lift - d_lift}px)}}" if lift > d_lift else "") + "}"
         "@media (prefers-reduced-motion:reduce){.g{animation:none}.f{animation:none;visibility:hidden}.st{visibility:visible}}"
     )
     label = NP.esc(NAME + (f". {ROLE}" if ROLE else ""))
     body = (
         f"<title>{label}</title>"
         + (f"<defs>{fade}</defs>" if fade else "")
-        + f'<rect width="{W}" height="{total}" fill="{bg}"/>'
+        + f'<rect y="{d_lift}" width="{W}" height="{total}" fill="{bg}"/>'
         + f'<g class="sc">{imgs}'
+        + (f'<rect class="dt" x="0" y="{d_lift}" width="{W}" height="36" fill="url(#tf)"/>' if d_lift else "")
         + (f'<rect class="tf" x="0" y="{lift}" width="{W}" height="36" fill="url(#tf)"/>' if lift else "")
         + f'<g class="dt">{dpaths}</g><g class="ph">{ppaths}</g>'
         + (f'<path class="r dt" d="{drole}"/><path class="r ph" d="{prole}"/>' if ROLE else "")
         + "</g>"
     )
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{total}" viewBox="0 0 {W} {total}" '
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{total}" viewBox="0 {d_lift} {W} {total}" '
             f'role="img" aria-label="{label}"><style>{style}</style>{body}</svg>\n')
 
 
@@ -320,7 +327,7 @@ def main():
     for theme in THEMES:
         svg = banner(theme, lay)
         NP.write(theme, svg)
-        print(f"{theme}: {W}x{lay['total']} (phone lift {lay['lift']}), {len(svg) / 1024:.0f} KB")
+        print(f"{theme}: {W}x{lay['total']} (lift {lay['d_lift']}, phone {lay['lift']}), {len(svg) / 1024:.0f} KB")
     links.write_all(CFG["links"], lambda w: face(FONT, wght=w))
     print(f"done in {time.time() - t0:.0f}s")
 

@@ -481,7 +481,7 @@ Every banner must:
 - have a size of its own (a `viewBox`, or a width and height);
 - honour `prefers-reduced-motion`.
 
-`node tools/motion-check.mjs <design> --out out` checks that it plays at full speed in Safari (macOS only). `node tools/showcase.mjs` rebuilds the showcase above.
+`node tools/motion-check.mjs <design> --out out` checks that it plays at full speed in Safari (macOS only). `node tools/layout.mjs --out out` measures how the banner and its buttons sit on a profile page: the gap between them should be 24–36 px, with no empty band inside the banner, and the two together at most 540 px tall in GitHub's 846 px column, so they fit above the fold on a laptop. `node tools/showcase.mjs` rebuilds the showcase above.
 
 ## Credits
 

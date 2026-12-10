@@ -12,6 +12,7 @@ README (link_svg). Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
 """
 import math
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,10 +46,17 @@ THEMES = {
 }
 
 # The role and "before" lines under the board, as in the original README: Inter 500 and Instrument Serif
-# italic on desktop; on a phone (the banner is shown at ~0.36x) the role alone, larger, so it stays readable.
+# italic on desktop, close under the board and close together; on a phone (the banner is shown at ~0.42x) the
+# role alone, as large as fits in the same height, so it stays readable.
 ROLE = dict(font=INTER, size=22, var={"wght": 500, "opsz": 22}, track=-0.2)
 BEFORE = dict(font=SERIF_I, size=21, var=None, track=0.0)
 TEXT_W = 780  # widest a text line may be
+GAP = 24  # from the board to the first ink of the text (desktop)
+LEAD = 32  # from the role's last baseline to the "before" line's
+PAD = 6  # from the last ink to the bottom of the banner
+PHONE_W, PHONE_GAP, PHONE_PAD = 800, 14, 10  # the same on a phone, in banner px
+PHONE_SIZES = range(42, 27, -1)  # the phone's role: the largest of these that fits ...
+PHONE_SLACK = 8  # ... in the desktop text's height plus this (more space under the board on desktop)
 PHONE = 520  # below this image width: thicker thread, no caption, the phone text block
 
 
@@ -92,34 +100,51 @@ def balanced(text, spec, size, max_w):
     return wrap(spec["font"], text, size, hi, spec["track"], spec["var"])
 
 
+def ink_y(d):
+    """Top and bottom of a text path's points (curve control points included, so a hair generous)."""
+    ys = []
+    for cmd, args in re.findall(r"([A-Za-z])([^A-Za-z]*)", d):
+        v = [float(n) for n in re.findall(r"-?\d*\.?\d+", args)]
+        ys += v if cmd == "V" else [] if cmd == "H" else v[1::2]
+    return (min(ys), max(ys)) if ys else (0.0, 0.0)
+
+
 def lines_svg(text, spec, size, max_w, fill, y0, lh):
-    """Centred, wrapped lines of plain text from baseline y0. Returns (svg, last baseline)."""
-    out, y = [], y0 - lh
+    """Centred, wrapped lines of plain text from baseline y0. Returns (svg, last baseline, ink top, ink bottom)."""
+    out, y, top, bot = [], y0 - lh, math.inf, -math.inf
     for ln in balanced(text, spec, size, max_w):
         d, w, _, _ = text_path(spec["font"], ln, size, spec["track"], spec["var"])
         y += lh
+        a, b = ink_y(d)
+        top, bot = min(top, y + a), max(bot, y + b)
         out.append(f'<path transform="translate({(W - w) / 2:.1f} {y:.1f})" d="{d}" fill="{fill}"/>')
-    return "".join(out), y
+    return "".join(out), y, top, bot
 
 
-def text_block(theme, phone):
-    """The role and 'before' lines (desktop), or the role alone, larger (phone). Returns (svg, height)."""
+def text_block(theme):
+    """The role and 'before' lines (desktop) and the role alone, larger (phone), in one height, each ending
+    PAD above the bottom. Returns (desktop svg, phone svg, height)."""
     t = THEMES[theme]
     role, before = NP.plain(CFG["role"]), NP.plain(CFG["before"])
-    out, y = [], 0.0
-    if phone:
-        text, spec, size, key = (role, ROLE, 42, "fg") if role else (before, BEFORE, 38, "muted")
-        if text:
-            svg, y = lines_svg(text, spec, size, TEXT_W, t[key], size * 1.38, size * 1.3)
-            out.append(svg)
-    else:
-        if role:
-            svg, y = lines_svg(role, ROLE, ROLE["size"], TEXT_W, t["fg"], 48, 30)
-            out.append(svg)
-        if before:
-            svg, y = lines_svg(before, BEFORE, BEFORE["size"], TEXT_W, t["muted"], y + 53 if role else 44, 29)
-            out.append(svg)
-    return "".join(out), (y + 18 if out else 0.0)
+    desk, top, bot, y = [], math.inf, -math.inf, None
+    if role:
+        svg, y, top, bot = lines_svg(role, ROLE, ROLE["size"], TEXT_W, t["fg"], 0, 30)
+        desk.append(svg)
+    if before:
+        svg, y, a, bot = lines_svg(before, BEFORE, BEFORE["size"], TEXT_W, t["muted"], y + LEAD if role else 0, 29)
+        desk.append(svg)
+        top = min(top, a)
+    if not desk:
+        return "", "", 0
+    hd = GAP + bot - top + PAD
+    text, spec, key = (role, ROLE, "fg") if role else (before, BEFORE, "muted")
+    for size in PHONE_SIZES:
+        mob, _, a, b = lines_svg(text, spec, size, PHONE_W, t[key], 0, size * 1.25)
+        if PHONE_GAP + b - a + PHONE_PAD <= hd + PHONE_SLACK:
+            break
+    h = math.ceil(max(hd, PHONE_GAP + b - a + PHONE_PAD))
+    return (f'<g transform="translate(0 {h - PAD - bot:.1f})">{"".join(desk)}</g>',
+            f'<g transform="translate(0 {h - PHONE_PAD - b:.1f})">{mob}</g>', h)
 
 
 def stage_svg(data, theme):
@@ -139,10 +164,11 @@ def stage_svg(data, theme):
         d = abs(((ang - LIGHT_ANGLE) + 90) % 180 - 90)  # 0 = along the light
         return "b" if d > 55 else ("c" if d < 22 else "")
 
-    desk, hd = text_block(theme, phone=False)
-    mob, hp = text_block(theme, phone=True)
-    block = math.ceil(max(hd, hp))
+    desk, mob, block = text_block(theme)
     total_h = H + block
+    BW = data["BW"]
+    bx = (W - BW) / 2
+    k = thread.glyphs.SCALE
 
     groups = (n_chords + CHUNK - 1) // CHUNK
     mobile_a = min(0.85, t["alpha"] * 1.7)
@@ -163,10 +189,10 @@ animation:on .5s ease-out both,gl {GLINT_PERIOD}s linear infinite}}
            f"<title>{label}</title>",
            f'<defs><radialGradient id="bd" cx=".5" cy=".42" r=".78"><stop offset="0" stop-color="{t["board_a"]}"/><stop offset="1" stop-color="{t["board_b"]}"/></radialGradient></defs>',
            f"<style>{css}</style>",
-           f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="14" fill="url(#bd)" stroke="{t["edge"]}"/>']
-    for sx in (16, W - 16):
-        for sy in (16, H - 16):
-            out.append(f'<circle cx="{sx}" cy="{sy}" r="3.2" fill="{t["screw"]}"/>')
+           f'<rect x="{fmt(bx + .5)}" y=".5" width="{BW - 1}" height="{H - 1}" rx="12" fill="url(#bd)" stroke="{t["edge"]}"/>']
+    for sx in (bx + 13, bx + BW - 13):
+        for sy in (13, H - 13):
+            out.append(f'<circle cx="{fmt(sx)}" cy="{sy}" r="2.8" fill="{t["screw"]}"/>')
 
     for g in range(groups):
         a, b = g * CHUNK, min(n_chords, (g + 1) * CHUNK)
@@ -183,17 +209,22 @@ animation:on .5s ease-out both,gl {GLINT_PERIOD}s linear infinite}}
 
     # the two loose ends of the thread
     (x0, y0), (x1, y1) = pts[0], pts[-1]
-    out.append(f'<g class="k" style="--c:{dye_at(t["dye"], 0)};animation-delay:0.2s,60s"><path class="h" stroke-linecap="round" d="M{fmt(x0)} {fmt(y0)}q-14 4-18 20"/></g>')
+
+    def q(*v):
+        return "q" + " ".join(fmt(c * k) for c in v)
+
+    out.append(f'<g class="k" style="--c:{dye_at(t["dye"], 0)};animation-delay:0.2s,60s"><path class="h" stroke-linecap="round" d="M{fmt(x0)} {fmt(y0)}{q(-14, 4, -18, 20)}"/></g>')
     lb = data["order"][-1]["bbox"]
-    curl = "q12 5 9 21" if x1 > (lb[0] + lb[2]) / 2 else "q-12 5-9 21"  # one-line names end on the right
+    ends_right = x1 > (lb[0] + lb[2]) / 2  # one-line names end on the right
+    curl = q(12, 5, 9, 21) if ends_right else q(-12, 5, -9, 21)
     out.append(f'<g class="k" style="--c:{dye_at(t["dye"], 1)};animation-delay:{0.3 + T_WIND:.2f}s,60s"><path class="h" stroke-linecap="round" d="M{fmt(x1)} {fmt(y1)}{curl}"/></g>')
 
     nail_d = "".join(f"M{fmt(x)} {fmt(y)}h.01" for L in data["order"] for x, y in L["nails"])
     out.append(f'<path d="{nail_d}" fill="none" stroke="{t["nail"]}" stroke-opacity="{t["nail_o"]}" stroke-width="2.2" stroke-linecap="round"/>')
     n_nails = sum(len(L["nails"]) for L in data["order"])
     cap, cw, _, _ = text_path(MONO, f"ONE THREAD · {n_chords:,} CHORDS · {n_nails:,} NAILS", 9.5, 1.5, {"wght": 450})
-    right = max(L["bbox"][2] for L in data["order"]) - (18 if curl.startswith("q12") else 0)
-    out.append(f'<path class="cap" transform="translate({fmt(right - cw)} {H - 14})" d="{cap}" fill="{t["muted"]}" fill-opacity=".75"/>')
+    right = max(L["bbox"][2] for L in data["order"]) - (14 if ends_right else 0)
+    out.append(f'<path class="cap" transform="translate({fmt(right - cw)} {H - 8})" d="{cap}" fill="{t["muted"]}" fill-opacity=".75"/>')
     if block:
         out.append(f'<g transform="translate(0 {H})"><g class="td">{desk}</g><g class="tp">{mob}</g></g>')
     out.append("</svg>")

@@ -29,7 +29,9 @@ NAME_X1 = 644                                    # the name stays left of Detail
 BAND = (82, 314)                                 # cap line of the first row .. baseline of the last
 S_MAX = {2: 1.2, 1: 1.8}                         # name scale (cap height 96 on two rows, as in the original)
 ROW_GAP = 40 / 1.2                               # between rows, glyph units
-NOTE_Y, PHONE_Y = 368, 376                       # first baseline of the role: desktop, phone
+NOTE_Y, PHONE_Y = 360, 372                       # first baseline of the role: desktop, phone
+SHEET_H = 462                                    # sheet height with a two-line role and a 'before' line
+PHONE_W = 700                                    # phone role width (it runs under Detail A, as the title block hides)
 
 THEMES = {
     'dark': dict(
@@ -87,14 +89,28 @@ def name_layout():
     return list(zip(rows, tops)), s
 
 
+def fit_phone_balanced(text, width, cap, pitch, room):
+    """fit_phone, then the narrowest column that keeps the same size and number of lines (no lone last word)."""
+    best = fit_phone(text, width, cap, pitch, room)
+    lo, hi = width / 2, width
+    for _ in range(16):
+        mid = (lo + hi) / 2
+        trial = fit_phone(text, mid, cap, pitch, room)
+        if len(trial[0]) == len(best[0]) and abs(trial[1] - best[1]) < 1e-9:
+            hi = mid
+        else:
+            lo = mid
+    return fit_phone(text, hi, cap, pitch, room)
+
+
 def notes_layout():
     """Desktop notes, phone role and the sheet height they need."""
-    notes, nh = fit_notes(CFG['role'], CFG['before'], 440, 16.5, 30, 10, 42, 16, 466 - NOTE_Y)
+    notes, nh = fit_notes(CFG['role'], CFG['before'], 440, 16.5, 30, 10, 38, 16, SHEET_H - 34 - NOTE_Y)
     phone_text = CFG['role'] or CFG['before']
-    phone, pcap, ph = fit_phone(phone_text, 500, 28, 44, 464 - PHONE_Y)
+    phone, pcap, ph = fit_phone_balanced(phone_text, PHONE_W, 28, 44, SHEET_H - 36 - PHONE_Y)
     if not notes and not phone:
         return notes, phone, pcap, 450
-    hh = max(500, NOTE_Y + nh + 34, PHONE_Y + ph + 36)
+    hh = max(450, NOTE_Y + nh + 34, PHONE_Y + ph + 36)
     return notes, phone, pcap, math.ceil(hh)
 
 

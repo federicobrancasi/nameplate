@@ -8,13 +8,14 @@ import nameplate as NP
 
 FONT_PATH = NP.font("Anton", "Anton-Regular.ttf")
 
-SIZE = 205  # Anton size of a two-line name: "FEDERICO / BRANCASI" (cap height 176 px)
-TRACK = 5.4  # natural tracking at SIZE
-TIGHT = 5.2  # tightest tracking at SIZE when a long line is fitted to the width
-LEADING = 24  # between the two lines at SIZE
-JUSTIFY = 772  # lines are justified to this width (both lines of "FEDERICO / BRANCASI" are)
+SCALE = 0.75  # the name at three quarters of its first size, so the board sits calmly on a profile page
+SIZE = 205 * SCALE  # Anton size of a two-line name: "FEDERICO / BRANCASI" (cap height 132 px)
+TRACK = 5.4 * SCALE  # natural tracking at SIZE
+TIGHT = 5.2 * SCALE  # tightest tracking at SIZE when a long line is fitted to the width
+LEADING = 24 * SCALE  # between the two lines at SIZE
+JUSTIFY = 772 * SCALE  # lines are justified to this width (both lines of "FEDERICO / BRANCASI" are)
 JUSTIFY_MAX = 0.09  # ... when that adds at most this much tracking (x size); shorter lines stay centred
-ONE_LINE_CAP = 300  # tallest a one-line name may get (cap height, px)
+ONE_LINE_CAP = 300 * SCALE  # tallest a one-line name may get (cap height, px)
 
 _font = {}
 

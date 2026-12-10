@@ -16,9 +16,10 @@ import glyphs
 from glyphs import layout, mask_for, plan
 
 W = 846
-MAX_BLOCK = 2 * glyphs._cap() * glyphs.SIZE + glyphs.LEADING  # "FEDERICO / BRANCASI": 376 px of letters ...
-MARGIN = (440 - MAX_BLOCK) / 2  # ... on a 440 px board; the board is as tall as the name needs
-H = 440  # set by run()
+MAX_BLOCK = 2 * glyphs._cap() * glyphs.SIZE + glyphs.LEADING  # "FEDERICO / BRANCASI": 282 px of letters ...
+MARGIN = 32 * glyphs.SCALE  # ... with this much board above and below; the board is as tall as the name needs
+BOARD_W = round(glyphs.JUSTIFY + 2 * 37 * glyphs.SCALE)  # and as wide as the widest name, centred in the banner
+H = 330  # set by run()
 SPACING = 4.6
 DENSITY = 2.5
 ALPHA = 0.32
@@ -216,4 +217,4 @@ def run(name):
         nails, seq, hops = wind_letter(L, entry, exit_, seed=k, K=K)
         res.append({"ch": L["ch"], "line": L["line"], "bbox": [round(v, 1) for v in L["bbox"]],
                     "nails": nails.round(2).tolist(), "seq": seq, "hops": hops})
-    return {"W": W, "H": H, "order": res, "lines": lines, "size": size}
+    return {"W": W, "H": H, "BW": BOARD_W, "order": res, "lines": lines, "size": size}
