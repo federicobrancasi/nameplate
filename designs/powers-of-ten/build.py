@@ -8,7 +8,8 @@ drawn by a chain of 200 or more really rotating circles), filmed by a camera. A 
 finished name; then the camera dives 120x into the nib, pulls back exponentially while it tracks the pen
 writing the name again, and holds. Time is warped with the zoom (slow motion when close), and every part
 (the turning chain, the camera, the ink, the comet, the HUD) is driven from one shared time-warp tau(t),
-so they always agree. The role and "before" lines sit under the plate, in Instrument Serif.
+so they always agree. The role and "before" lines sit under the plate, in Instrument Serif; each link becomes
+an underlined Geist Mono button with an accent arrow, as in Epicycles (link_svg).
 See epicycles.py for the Fourier maths and warp.py for the time-warp and the camera.
 Needs numpy, fontTools and uharfbuzz.
 """
@@ -23,7 +24,7 @@ import epicycles as E
 import hershey
 import nameplate as NP
 import warp as WP
-from nptext import fit, rich_lines, rich_path, text_path
+from nptext import fit, measure, missing, rich_lines, rich_path, text_path
 
 CFG = NP.config()
 NAME = CFG["name"]
@@ -584,6 +585,54 @@ svg{{overflow:hidden}}
     )
 
 
+LINK_MAX = 300  # widest a link button may be (px)
+LINK_NAMES = {"github": "GitHub", "linkedin": "LinkedIn", "x": "X", "email": "Email"}
+
+
+def drawable(link, font):
+    """The link's label as the font can draw it: accents it lacks folded away (é -> e), other characters it has
+    no glyph for left out. If nothing is left (say, a label in Japanese), the link's kind or its host."""
+    def keep(s):
+        s = "".join(NP.fold(c) if missing(font, c) else c for c in " ".join(s.split()))
+        return " ".join("".join(c for c in s if not missing(font, c)).split())
+
+    host = link["url"].split("://", 1)[-1].split("/", 1)[0].split("@")[-1]
+    host = host[4:] if host.startswith("www.") else host
+    return keep(link["label"]) or LINK_NAMES.get(link.get("kind")) or keep(host) or "Link"
+
+
+def link_svg(theme, link):
+    """A link button as in the original README (and Epicycles): the label in Geist Mono capitals, an accent arrow,
+    a hairline under it. A long label shrinks a little, then ends in "…", so the button stays within LINK_MAX."""
+    c = THEMES[theme]
+    pad = 12  # 12 px each side plus the README's space between buttons = the original's 28 px gap
+    text = drawable(link, MONO).upper()
+
+    def items(t, s):
+        return [(t, MONO, s, 0, 1.1, {"wght": 480}), (" ↗", MONO, s, 0, 0, {"wght": 400}, c["accent"])]
+
+    def width(t, s):
+        w = measure(MONO, t, s, 1.1, {"wght": 480}) + 1.1 + measure(MONO, " ↗", s, 0, {"wght": 400})
+        return math.ceil(w + 2) + 2 * pad
+
+    size = 12.5
+    if width(text, size) > LINK_MAX:
+        size = 11.0
+    if width(text, size) > LINK_MAX:
+        cut = text
+        while cut and width(cut.rstrip() + "…", size) > LINK_MAX:
+            cut = cut[:-1]
+        text = cut.rstrip() + "…"
+    svg_t, w_t = runs(items(text, size), x=0, y=19)
+    w = math.ceil(w_t + 2)
+    W_ = w + 2 * pad
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_}" height="34" viewBox="0 0 {W_} 34" role="img" '
+        f'aria-label="{NP.esc(link["label"])}" fill="{c["text"]}"><g transform="translate({pad} 0)">{svg_t}</g>'
+        f'<path d="M{pad} 26.5H{w + pad}" stroke="{c["muted"]}" stroke-opacity=".55" stroke-width="1" fill="none"/></svg>'
+    )
+
+
 def main():
     info = compute()
     co = info["co"]
@@ -608,6 +657,8 @@ def main():
     parts["css"] = parts["css"] + warp.hud_css(BARW) + warp.scalebar_css(SBX)
     for theme in ("dark", "light"):
         NP.write(theme, stage_svg(theme, info, parts))
+        for i, link in enumerate(CFG["links"]):
+            NP.write_link(i, theme, link_svg(theme, link))
     print(f"{NAME}: {len(order)} circles, {len(paths)} strokes, path length {info['length']:.0f}, scale {info['S']:.2f}")
     warp.report()
 

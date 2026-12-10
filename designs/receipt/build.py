@@ -10,13 +10,15 @@ ends up right under the tear bar. Every line comes from the config: the name in 
 first clause as the header, the cashier's first name, the *emphasised* parts of the role as items for NOW
 and the 'before' line as items for BEFORE, and a Code 128 barcode of the website (left out without one).
 Text is Martian Mono glyph outlines (one <path> per glyph, placed with <use>). Below 520 px (a phone) the
-SVG zooms in on the printer and the top of the receipt.
+SVG zooms in on the printer and the top of the receipt. Each link is a tear-off coupon of its own under it.
 """
 import math
 import os
 import random
 import re
 import sys
+import unicodedata
+from urllib.parse import unquote
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
@@ -568,6 +570,97 @@ class Scene:
             W, H, W, H, label, label, css, ''.join(self.defs), self.ink.defs(), pool, stage, pf)
 
 
+# ---------------------------------------------------------------- coupons (the links)
+# Tear-off coupons, one per link: the label in bold capitals with an arrow, and under it in small print where the
+# link goes (a handle, a host or 'say hello'). Torn top and bottom, a little crooked, with a soft shadow.
+KW_MIN, KW_MAX, KH = 150, 300, 64
+TILT = [-1.6, 1.2, -0.8, 1.5, -1.2, 0.9, -1.4, 1.1]
+TITLE, TITLE_MIN, NOTE = 15.5, 12.5, 11.5
+NOTE_AGAIN = {'github': 'on github', 'linkedin': 'on linkedin', 'x': 'on x', 'email': 'say hello', 'website': 'website'}
+
+
+def coupon_note(link):
+    """The small print: 'https://x.com/brancasi' -> '@brancasi', a LinkedIn or GitHub profile -> its handle,
+    an email -> 'say hello', any other URL -> its host and path. Never the label again."""
+    kind = link['kind']
+    if kind == 'email':
+        return 'say hello'
+    u = re.sub(r'^[a-z][a-z0-9+.-]*://', '', unquote(link['url'].strip()), flags=re.I)
+    host, _, path = u.partition('/')
+    host = host.split('@')[-1].lower()
+    host = host[4:] if host.startswith('www.') else host
+    parts = [p for p in re.split(r'[?#]', path, 1)[0].split('/') if p]
+    if kind == 'x' and parts:
+        note = '@' + parts[0].lstrip('@')
+    elif kind == 'linkedin' and len(parts) >= 2:
+        note = parts[1]
+    elif kind == 'github' and parts:
+        note = '/'.join(parts[:2])
+    else:
+        note = '/'.join([host] + parts)
+    if note.lower() == link['label'].strip().lower():
+        note = NOTE_AGAIN.get(kind, 'website')
+    return note
+
+
+def inkable(text, f):
+    """`text` as the coupon can print it: letters the font lacks folded to ASCII, the rest (emoji, CJK) left out."""
+    out = []
+    for ch in unicodedata.normalize('NFC', text):
+        if ch.isspace() or ord(ch) in f.cmap:
+            out.append(ch)
+        else:
+            out.extend(c for c in NP.fold(ch) if ord(c) in f.cmap)
+    return ' '.join(''.join(out).split())
+
+
+def clip(ink, text, size, style, max_w):
+    """`text` cut with '…' so that it fits in max_w at `size` (monospace: every cell is as wide)."""
+    n = int(max_w // ink.cw(size, style))
+    return text if len(text) <= n else text[:max(1, n - 1)].rstrip() + '…'
+
+
+def coupon(i, link, theme):
+    t = THEMES[theme]
+    ink = Ink(FACES, prefix='c')
+    title = inkable(link['label'].upper(), FACES['b']) or 'LINK'
+    note = coupon_note(link)
+    if inkable(note, FACES['r']) != note:  # e.g. a host in another script: say what it is instead
+        note = NOTE_AGAIN.get(link['kind'], 'website')
+    # x0 / x1: the paper's edges (9 px of room each side for the tilt and the shadow); the title starts 11 px in and
+    # keeps 10 px from the arrow, which sits 22 px from the right edge; the note may run under the arrow.
+    size = TITLE
+    room = KW_MAX - 18 - 11 - 10 - 22
+    if len(title) * ink.cw(size, 'b') > room:
+        size = max(TITLE_MIN, room / len(title) / (ink.cw(TITLE, 'b') / TITLE))
+        title = clip(ink, title, size, 'b', room)
+    note = clip(ink, note, NOTE, 'r', KW_MAX - 18 - 22)
+    need = max(18 + 11 + len(title) * ink.cw(size, 'b') + 10 + 22, 18 + 22 + len(note) * ink.cw(NOTE, 'r'))
+    kw = min(KW_MAX, max(KW_MIN, math.ceil(need)))
+    x0, x1, ya, yb = 9, kw - 9, 6, KH - 14
+    top = torn(x0, x1, ya, seed=31 + i, depth=(-3.6, -2.6), rise=(-0.5, 0.3), step=(4.2, 5.0))
+    bot = torn(x0, x1, yb, seed=41 + i, depth=(3.0, 4.2), rise=(-0.4, 0.4), step=(4.2, 5.0))
+    path = ('M' + ' L'.join('%.1f %.1f' % p for p in top) + ' L' +
+            ' L'.join('%.1f %.1f' % p for p in reversed(bot)) + ' Z')
+    ang = TILT[i % len(TILT)] * KW_MIN / kw  # wider coupons tilt less, so their corners stay inside the image
+    shadow = t['paper_shadow'] if theme == 'dark' else 'rgba(25,30,45,0.22)'
+    body = (
+        '<path d="%s" fill="%s" filter="url(#cs)" transform="translate(0 3)"/>' % (path, shadow) +
+        '<path d="%s" fill="%s"/>' % (path, t['paper']) +
+        '<path d="%s" fill="url(#cc)"/>' % path +
+        '<path d="%s" fill="none" stroke="%s" stroke-width="0.7"/>' % (path, t['paper_edge']) +
+        ink.run(title, x0 + 11, ya + 20, size, t['ink'], 'b') +
+        ink.run(note, x0 + 11, ya + 35.5, NOTE, t['ink2'], 'r') +
+        ink.run('→', x1 - 22, ya + 20, TITLE, t['ink'], 'b')
+    )
+    defs = ('<filter id="cs" x="-10%%" y="-20%%" width="120%%" height="160%%"><feGaussianBlur stdDeviation="2.6"/></filter>'
+            '<linearGradient id="cc" x1="0" x2="1">%s</linearGradient>' % stops(t['curl']))
+    label = NP.esc(link['label'])
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" '
+            'aria-label="%s"><title>%s</title><defs>%s%s</defs><g transform="rotate(%.2f %s %d)">%s</g></svg>') % (
+        kw, KH, kw, KH, label, label, defs, ink.defs(), ang, fmt(kw / 2), KH / 2, body)
+
+
 def alt():
     """The receipt, read out."""
     out = ['A receipt printer prints a receipt for %s.' % NAME]
@@ -584,6 +677,8 @@ def alt():
 def main():
     for theme in THEMES:
         NP.write(theme, Scene(theme).build())
+        for i, link in enumerate(CFG['links']):
+            NP.write_link(i, theme, coupon(i, link, theme))
     _, end = feed_css()
     print('%s: %dx%d, %d rows, printing ends at %.2fs' % (NAME, W, H, sum(r['kind'] != 'gap' for r in ROWS), end))
 

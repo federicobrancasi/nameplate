@@ -8,6 +8,8 @@ near it, the letters of the name it passes and the hairline border behind it (a 
 name is the Geist headline; the role sits under it (first clause bright, the rest muted) and the 'before'
 line becomes the logo band at the bottom. On a phone (below 520 px) the card swaps to a big two-line name
 and the role's first clause. Pure vector: text is shaped with HarfBuzz and drawn as paths.
+Each link becomes a pill button under the card: the first a solid one with an arrow, the rest ghost pills
+with an icon.
 """
 import math
 import os
@@ -15,8 +17,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
-from beamkit import (CAP, RRect, Style, before_parts, f, fit_name, follow_keyframes, line_paths, phone_layout, ramp,
-                     role_words, svg_open, wrap_words)
+from beamkit import (CAP, RRect, Style, before_parts, f, fit_name, follow_keyframes, line_paths, link_button,
+                     phone_layout, ramp, role_words, svg_open, wrap_words)
 
 CFG = NP.config()
 NAME = CFG['name']
@@ -348,6 +350,8 @@ def main():
     L = layout()
     for theme in ('dark', 'light'):
         NP.write(theme, hero(theme, L))
+        for i, link in enumerate(CFG['links']):
+            NP.write_link(i, theme, link_button(theme, link, primary=i == 0))
     print(f'{NAME}: {HW}x{L["HH"]}, name {L["name_s"].size:.1f}px on {len(L["name"])} line(s), '
           f'{len(L["sub"])} role line(s), phone name {L["pname_s"].size:.1f}px')
 

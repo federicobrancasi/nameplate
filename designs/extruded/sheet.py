@@ -9,6 +9,7 @@ The three design folders each keep an identical copy of this file (designs can't
   stroke-dashoffset drawing stay in step.
 - Paper textures rendered with numpy and embedded as one static WebP.
 - The text that comes from the config: role notes, title-block cells, the accessible title.
+- Link buttons: the label in capitals (shrunk or cut short to fit), the '↗' and a fixed-size SVG wrapper.
 """
 import base64
 import io
@@ -760,3 +761,43 @@ def title_block(t, bx0, by0, bx1, by1, tbt, cfg, sheet_no, grid_sw=1.1):
     for lines, sw in small:
         out.append(f'<path class="d" pathLength="1" {anim(tbt + .5, 1.0)} d="{poly_d(lines)}" stroke="{t["ink"]}" stroke-width="{f(sw)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
     return ''.join(out)
+
+
+# --------------------------------------------------------------------------------------------
+# Link buttons: one small SVG per link and theme, each with a fixed size in px
+# --------------------------------------------------------------------------------------------
+
+LINK_MAX_W = 300  # widest a button may be (px)
+
+
+def link_label(label, x, cy, cap, track, room, wx=.8, min_scale=.8):
+    """A link's label in capitals, its cap height centred on cy: (polylines, width, cap used).
+
+    A label wider than `room` px is set smaller, down to min_scale of `cap`, then cut short with three dots."""
+    s = ' '.join(label.upper().split()) or '?'
+    w = text_width(s, cap, wx, track)
+    if w > room:
+        k = max(min_scale, room / w)
+        cap, track = cap * k, track * k
+    y = cy + cap / 2
+    lines, w = text_strokes(s, x, y, cap, wx, track)
+    if w <= room + 1e-6:
+        return lines, w, cap
+    dots = text_width('...', cap, wx)
+    while len(s) > 1 and text_width(s, cap, wx, track) + track + dots > room:
+        s = s[:-1].rstrip()
+    lines, w = text_strokes(s, x, y, cap, wx, track)
+    lines += text_strokes('...', x + w + track, y, cap, wx)[0]
+    return lines, w + track + dots, cap
+
+
+def link_arrow(ax, ay):
+    """The '↗' after each label (10 px square, its left end at ax, centred on ay)."""
+    return f'M{f(ax)} {f(ay + 5)}L{f(ax + 10)} {f(ay - 5)}M{f(ax + 3)} {f(ay - 5)}H{f(ax + 10)}V{f(ay + 2)}'
+
+
+def link_doc(w, h, defs, body, label):
+    """A link button as a standalone SVG of w x h px."""
+    t = NP.esc(label)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
+            f'aria-label="{t}"><title>{t}</title>' + (f'<defs>{defs}</defs>' if defs else '') + f'{body}</svg>')

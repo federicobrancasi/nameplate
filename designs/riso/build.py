@@ -11,6 +11,7 @@ paper texture and an "ink didn't take" speckle texture, both small seamless rast
 The banner is one gig-poster sheet: the name printed twice (two inks) over a turning halftone sun, a
 pink halftone corner and a blue scalloped star; the role and the "before" line are printed under it in
 blue. On a phone the role is set larger, in balanced lines, and the "before" line is left out.
+Each link gets its own little sticker button, printed the same way (links/<i>-<theme>.svg).
 Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
 """
 import base64
@@ -465,10 +466,103 @@ def hero(theme, L):
 	return P.svg()
 
 
+# ---------------------------------------------------------------- link buttons
+
+# Each link is a small printed sticker, slightly askew: an ink dot, the label in two overprinted inks
+# (pink a hair out of register) and a blue arrow. Drawn 72 units tall and shown 52 px tall, as in the original.
+LINK_FONT = Font(BRICOLAGE, dict(opsz=72, wght=800, wdth=88))
+LINK_H, LINK_SHOW = 72, 52
+LINK_SIZE, LINK_MIN, LINK_TRACK = 30, 25, 0.4
+LINK_M = 9                                  # side margin; with the README's space the stickers sit ~17 px apart
+LINK_MAX_W = 300 * LINK_H / LINK_SHOW       # the widest a button may be, in units (300 px shown)
+LINK_TEXT_MAX = LINK_MAX_W - 2 * LINK_M - 106
+LINK_DOTS = ('yellow', 'blue', 'pink', 'yellow', 'pink')
+LINK_ROTS = (-1.6, 1.4, -1.0, 1.8, -1.4)
+
+
+def sticker_path(x, y, w, h, r):
+	"""A rounded sticker with one square (top-right) corner, as the original's chips."""
+	return (f'M{f1(x + r)} {f1(y)}H{f1(x + w)}V{f1(y + h - r)}'
+			f'Q{f1(x + w)} {f1(y + h)} {f1(x + w - r)} {f1(y + h)}H{f1(x + r)}Q{f1(x)} {f1(y + h)} {f1(x)} {f1(y + h - r)}'
+			f'V{f1(y + r)}Q{f1(x)} {f1(y)} {f1(x + r)} {f1(y)}Z')
+
+
+def arrow(x, y, s, sw):
+	"""A north-east arrow whose tip is at (x, y)."""
+	return (f'<path fill="none" stroke-width="{f1(sw)}" stroke-linecap="square" stroke-linejoin="miter" '
+			f'd="M{f1(x - s)} {f1(y + s)}L{f1(x)} {f1(y)}M{f1(x - s * 0.72)} {f1(y)}H{f1(x)}V{f1(y + s * 0.72)}"/>')
+
+
+def link_label(label):
+	"""(text, size): the label at 30, smaller down to 25 if it is long, then cut with an ellipsis."""
+	text = drawable(' '.join(label.split()), LINK_FONT)
+	kept = ''.join(c for c in text if not nptext.missing(LINK_FONT.file, c))
+	if kept != text:
+		kept = kept.rstrip(' -–—:;,|·/')
+	text = ' '.join(kept.split()) or '?'
+	w = LINK_FONT.width(text, LINK_SIZE, LINK_TRACK)
+	if w <= LINK_TEXT_MAX:
+		return text, LINK_SIZE
+	t0 = LINK_FONT.width(text, 0, LINK_TRACK)  # the tracking alone
+	size = max(LINK_MIN, LINK_SIZE * (LINK_TEXT_MAX - t0) / (w - t0))
+	if LINK_FONT.width(text, size, LINK_TRACK) <= LINK_TEXT_MAX + 0.01:
+		return text, size
+	base = text
+	while LINK_FONT.width(base + '…', size, LINK_TRACK) > LINK_TEXT_MAX and len(base) > 1:
+		base = base[:-1].rstrip()
+	head = base.rsplit(' ', 1)[0].rstrip(',;:-–— ')
+	return (head if ' ' in base and len(head) >= 0.6 * len(base) else base) + '…', size
+
+
+def link_svg(theme, i, label):
+	T = THEMES[theme]
+	text, size = link_label(label)
+	tw = LINK_FONT.width(text, size, LINK_TRACK)
+	w = tw + 106
+	Wl = math.ceil(w + 2 * LINK_M)
+	x0, y0, h = (Wl - w) / 2, 10, LINK_H - 20
+	cy = y0 + h / 2
+	paper_d = sticker_path(x0, y0, w, h, 12)
+	paper, speck = textures(theme)
+	dot = LINK_DOTS[i % len(LINK_DOTS)]
+	rot = LINK_ROTS[i % len(LINK_ROTS)]
+	rot = math.copysign(min(abs(rot), math.degrees(math.asin(5 / (w / 2)))), rot)  # long stickers tilt less, so they stay inside
+	glyphs = LINK_FONT.path(text, size, x0 + 54, cy + 10.5 * size / LINK_SIZE, tracking=LINK_TRACK)
+	plates = {'yellow': [], 'pink': [], 'blue': []}
+	plates[dot].append(f'<circle cx="{f1(x0 + 29)}" cy="{f1(cy)}" r="11"/>')
+	for k in (('pink', 'blue') if theme == 'light' else ('pink', 'yellow')):
+		plates[k].append('<use href="#t"/>')
+	plates['blue'].append(arrow(x0 + w - 18, cy - 8, 14, 3.4))
+	shown = f'width="{f1(Wl * LINK_SHOW / LINK_H)}" height="{LINK_SHOW}"'
+	lab = NP.esc(label)
+	out = [f'<svg xmlns="http://www.w3.org/2000/svg" {shown} viewBox="0 0 {Wl} {LINK_H}" role="img" aria-label="{lab}">',
+		f'<title>{lab}</title>',
+		f'<style>.plate{{mix-blend-mode:{T["blend"]}}}</style>',
+		'<defs>',
+		f'<pattern id="pp" patternUnits="userSpaceOnUse" width="160" height="160"><image href="{paper}" width="160" height="160"/></pattern>',
+		f'<pattern id="sp" patternUnits="userSpaceOnUse" width="160" height="160" patternTransform="rotate(9)"><image href="{speck}" width="160" height="160"/></pattern>',
+		f'<clipPath id="c"><path d="{paper_d}"/></clipPath>',
+		f'<filter id="s" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000" flood-opacity="{T["shadow_a"]}"/></filter>',
+		f'<path id="t" d="{glyphs}"/>',
+		'</defs>',
+		f'<g transform="rotate({rot} {f1(Wl / 2)} {f1(LINK_H / 2)})">',
+		f'<path d="{paper_d}" fill="{hexrgb(T["paper"])}" filter="url(#s)"/>',
+		'<g clip-path="url(#c)" style="isolation:isolate">',
+		f'<path d="{paper_d}" fill="url(#pp)"/>']
+	for k in ('yellow', 'pink', 'blue'):
+		if plates[k]:
+			tr = ' transform="translate(1.2 .9)"' if k == 'pink' else ''
+			out.append(f'<g{tr}><g class="plate" fill="{T[k]}" stroke="{T[k]}" stroke-width="0">' + ''.join(plates[k]) + '</g></g>')
+	out += [f'<path d="{paper_d}" fill="url(#sp)"/>', '</g>', '</g></svg>']
+	return '\n'.join(out)
+
+
 def main():
 	L = layout()
 	for theme in THEMES:
 		NP.write(theme, hero(theme, L))
+		for i, link in enumerate(CFG['links']):
+			NP.write_link(i, theme, link_svg(theme, i, link['label']))
 	print(f'{NAME}: name at {L["size"]:.0f}, {len(L["desk"])} desktop lines, {len(L["phone"])} phone lines, {W} x {L["H"]}')
 
 

@@ -22,6 +22,7 @@ import ink  # noqa: E402
 import nameplate as NP  # noqa: E402
 from nptext import missing  # noqa: E402
 from typeset import face, line, num  # noqa: E402
+import links  # noqa: E402
 
 FONT = 'Manrope[wght].ttf'
 W = 846  # the README column on desktop
@@ -328,6 +329,7 @@ def main():
         svg, size, psize = build(theme, frames[theme], lay)
         NP.write(theme, svg)
         print(f'{theme}: name {size:.1f}px (phone {psize:.1f} units), {len(svg) / 1024:.0f} KB, {lay[2]} px tall')
+    links.write_all(CFG['links'], lambda w: face(FONT, wght=w))
 
 
 if __name__ == '__main__':

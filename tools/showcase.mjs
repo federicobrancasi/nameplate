@@ -19,6 +19,13 @@ const SHOWCASE = {
 	before: 'Before that, ML research at CERN and ETH Zürich.',
 	website: 'branca.si',
 	github: 'federicobrancasi',
+	links: [
+		['Repositories', 'https://github.com/federicobrancasi?tab=repositories'],
+		['LinkedIn', 'https://www.linkedin.com/in/federicobrancasi/'],
+		['X', 'https://x.com/brancasi'],
+		['Email', 'mailto:federicobrancasi@gmail.com'],
+		['branca.si', 'https://branca.si'],
+	],
 };
 
 const args = process.argv.slice(2);
@@ -26,7 +33,7 @@ const fromIdx = args.indexOf('--from');
 let from = fromIdx >= 0 ? path.resolve(args[fromIdx + 1]) : null;
 if (!from) {
 	from = path.join(ROOT, '.cache', 'showcase');
-	const flags = Object.entries(SHOWCASE).flatMap(([k, v]) => [`--${k}`, v]);
+	const flags = Object.entries(SHOWCASE).flatMap(([k, v]) => k === 'links' ? v.flatMap(([l, u]) => ['--link', `${l}=${u}`]) : [`--${k}`, v]);
 	execFileSync(process.execPath, [path.join(ROOT, 'bin', 'nameplate.mjs'), 'build', '--out', from, '--jobs', '3', ...flags], { stdio: 'inherit' });
 }
 
@@ -42,6 +49,10 @@ fs.rmSync(dest, { recursive: true, force: true });
 for (const d of designs) {
 	fs.mkdirSync(path.join(dest, d.slug), { recursive: true });
 	for (const t of ['dark', 'light']) fs.copyFileSync(path.join(from, built.get(d.slug)[t]), path.join(dest, d.slug, `${t}.svg`));
+	(built.get(d.slug).links ?? []).forEach((l, i) => {
+		fs.mkdirSync(path.join(dest, d.slug, 'links'), { recursive: true });
+		for (const t of ['dark', 'light']) fs.copyFileSync(path.join(from, l[t]), path.join(dest, d.slug, 'links', `${i}-${t}.svg`));
+	});
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -56,6 +67,12 @@ const blocks = designs.map((d, i) => [
 	`  <img src="showcase/${d.slug}/light.svg" width="100%" alt="${esc(`${d.name}: ${d.tagline}`)}">`,
 	'</picture>',
 	'',
+	...((built.get(d.slug).links ?? []).length ? [
+		'<p align="center">',
+		...index.links.map((l, i) => `  <a href="${esc(l.url)}"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/${d.slug}/links/${i}-dark.svg"><img src="showcase/${d.slug}/links/${i}-light.svg" alt="${esc(l.label)}"></picture></a>`),
+		'</p>',
+		'',
+	] : []),
 ].join('\n'));
 const toc = designs.map(d => `[${d.name}](#${anchor(d.name)})`).join(' · ');
 const section = [
@@ -73,5 +90,6 @@ const readme = fs.readFileSync(readmePath, 'utf8');
 const re = /<!-- showcase:start -->[\s\S]*<!-- showcase:end -->/;
 if (!re.test(readme)) throw new Error('README.md has no <!-- showcase:start --> … <!-- showcase:end --> markers');
 fs.writeFileSync(readmePath, readme.replace(re, section));
-const bytes = designs.reduce((s, d) => s + ['dark', 'light'].reduce((a, t) => a + fs.statSync(path.join(dest, d.slug, `${t}.svg`)).size, 0), 0);
+const du = dir => fs.readdirSync(dir, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? du(path.join(dir, e.name)) : fs.statSync(path.join(dir, e.name)).size), 0);
+const bytes = du(dest);
 console.log(`showcase: ${designs.length} designs for ${SHOWCASE.name}, ${(bytes / 1048576).toFixed(1)} MB in showcase/`);

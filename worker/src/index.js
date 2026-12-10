@@ -1,14 +1,20 @@
-// nameplate Worker: a different banner on every visit to a GitHub profile.
+// nameplate Worker: a different banner on every visit to a GitHub profile, with link buttons that match it.
 //
-//   GET /<user>/dark.svg   a random banner (dark theme) from github.com/<user>/<user>, folder nameplate/
-//   GET /<user>/light.svg  the same for the light theme
-//   ?only=slug,slug        pick only among these designs
+//   GET /<user>/dark.svg               the banner (dark theme) from github.com/<user>/<user>, folder nameplate/
+//   GET /<user>/light.svg              the same for the light theme
+//   GET /<user>/link/<i>/dark.svg      link button i (0-based) in the same design's style; also light.svg
+//   ?only=slug,slug                    pick only among these designs
 //
-// It reads <user>/<user>/HEAD/<DIR>/index.json (written by the nameplate build or Action), picks one banner
-// at random, and returns it with no-cache headers, so GitHub's image proxy fetches a new one on each
-// page view. Only users listed in USERS are served (comma-separated, or "*" for anyone).
+// It reads <user>/<user>/HEAD/<DIR>/index.json (written by the nameplate build or Action) and returns the files
+// with no-cache headers, so GitHub's image proxy fetches them again on every page view.
+//
+// A page view asks for the banner and every link button separately. So that they all show the same design, a
+// Durable Object (one per user) remembers the last pick: requests that come within GAP_MS of the previous one
+// belong to the same page view and get the same design; after a pause, the next request picks a new design.
+// Only users listed in USERS are served (comma-separated, or "*" for anyone).
 const RAW = 'https://raw.githubusercontent.com';
 const USER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+const FILE_RE = /^[\w.-]+(?:\/[\w.-]+)*\.svg$/;
 const NO_CACHE = {
 	'cache-control': 'no-cache, no-store, must-revalidate, max-age=0',
 	pragma: 'no-cache',
@@ -29,8 +35,39 @@ async function cached(url, ttl) {
 	return fetch(url, { cf: { cacheTtl: ttl, cacheEverything: true } });
 }
 
-export function pick(banners, random = Math.random) {
-	return banners[Math.floor(random() * banners.length) % banners.length];
+export function pick(items, random = Math.random) {
+	return items[Math.floor(random() * items.length) % items.length];
+}
+
+const safe = file => typeof file === 'string' && FILE_RE.test(file) && !file.split('/').includes('..');
+
+// Remembers the design picked for the current page view of one user's profile.
+export class Picker {
+	constructor() {
+		this.design = null;
+		this.last = 0;
+	}
+
+	async fetch(request) {
+		const { designs, gap } = await request.json();
+		const now = Date.now();
+		if (!(this.design && designs.includes(this.design) && now - this.last < gap)) {
+			const pool = designs.length > 1 ? designs.filter(d => d !== this.design) : designs;
+			this.design = pick(pool);
+		}
+		this.last = now;
+		return Response.json({ design: this.design });
+	}
+}
+
+async function choose(env, user, designs) {
+	if (!env.PICKER) return pick(designs);
+	const stub = env.PICKER.get(env.PICKER.idFromName(user.toLowerCase()));
+	const res = await stub.fetch('https://picker/', {
+		method: 'POST',
+		body: JSON.stringify({ designs, gap: Number(env.GAP_MS ?? 2000) }),
+	});
+	return (await res.json()).design;
 }
 
 export default {
@@ -40,9 +77,9 @@ export default {
 		if (url.pathname === '/' || url.pathname === '') {
 			return Response.redirect(env.HOME || 'https://github.com/federicobrancasi/nameplate', 302);
 		}
-		const m = url.pathname.match(/^\/([^/]+)\/(dark|light)(?:\.svg)?$/);
-		if (!m) return text(404, 'Use /<github-user>/dark.svg or /<github-user>/light.svg');
-		const [, user, theme] = m;
+		const m = url.pathname.match(/^\/([^/]+)\/(?:link\/(\d)\/)?(dark|light)(?:\.svg)?$/);
+		if (!m) return text(404, 'Use /<github-user>/dark.svg, /<github-user>/light.svg or /<github-user>/link/<n>/dark.svg');
+		const [, user, linkIndex, theme] = m;
 		if (!USER_RE.test(user)) return text(400, 'Not a GitHub username');
 		if (!allowed(env, user)) return text(403, `${user} is not served here. Deploy your own Worker: https://github.com/federicobrancasi/nameplate#a-new-banner-on-every-visit`);
 
@@ -52,17 +89,22 @@ export default {
 		if (!res.ok) return text(404, `No ${dir}/index.json in github.com/${user}/${user}`);
 		let index;
 		try { index = await res.json(); } catch { return text(502, 'index.json is not valid JSON'); }
-		let banners = Array.isArray(index.banners) ? index.banners.filter(b => typeof b?.[theme] === 'string' && /^[\w.-]+\/[\w.-]+\.svg$/.test(b[theme])) : [];
+
+		const i = linkIndex === undefined ? null : Number(linkIndex);
+		const fileOf = b => (i === null ? b?.[theme] : b?.links?.[i]?.[theme]);
+		let banners = Array.isArray(index.banners) ? index.banners.filter(b => typeof b?.design === 'string' && safe(fileOf(b))) : [];
 		const only = url.searchParams.get('only');
 		if (only) {
 			const want = new Set(only.split(',').map(s => s.trim()));
 			banners = banners.filter(b => want.has(b.design));
 		}
-		if (!banners.length) return text(404, 'No banners to choose from');
+		if (!banners.length) return text(404, i === null ? 'No banners to choose from' : `No link ${i} to show`);
 
-		const banner = pick(banners);
-		const img = await cached(`${base}/${banner[theme]}`, Number(env.BANNER_TTL ?? 3600));
-		if (!img.ok) return text(502, `Could not load ${banner[theme]}`);
+		const design = await choose(env, user, banners.map(b => b.design));
+		const banner = banners.find(b => b.design === design) ?? banners[0];
+		const file = fileOf(banner);
+		const img = await cached(`${base}/${file}`, Number(env.BANNER_TTL ?? 3600));
+		if (!img.ok) return text(502, `Could not load ${file}`);
 		// Buffer it so the response has a Content-Length (image proxies such as GitHub's Camo prefer one).
 		const body = await img.arrayBuffer();
 		return new Response(request.method === 'HEAD' ? null : body, {

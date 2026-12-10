@@ -7,7 +7,8 @@ The name is set in Anton capitals on one or two lines (thread.py picks the bigge
 every letter outline, and one thread is wound through all of them by a greedy walk that fills each letter.
 The banner is one SVG: the board, every chord as a <line> in groups that fade in along the winding and
 flash as a glint runs along the thread (CSS keyframes, no raster), and the role and "before" lines under
-the board, set in Inter and Instrument Serif. Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
+the board, set in Inter and Instrument Serif. Each link becomes a thin pill led by a nail, as in the original
+README (link_svg). Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
 """
 import math
 import os
@@ -16,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
 import thread
-from nptext import text_path, wrap
+from nptext import measure, missing, text_path, wrap
 
 CFG = NP.config()
 NAME = CFG["name"]
@@ -199,11 +200,64 @@ animation:on .5s ease-out both,gl {GLINT_PERIOD}s linear infinite}}
     return "\n".join(out), n_chords, n_nails
 
 
+LINK_MAX = 300  # widest a link button may be (px)
+LINK_VAR = {"wght": 500}
+LINK_TRACK = 1.3
+LINK_NAMES = {"github": "GitHub", "linkedin": "LinkedIn", "x": "X", "email": "Email"}
+
+
+def drawable(link, font):
+    """The link's label as the font can draw it: accents it lacks folded away (é -> e), other characters it has
+    no glyph for left out. If nothing is left (say, a label in Japanese), the link's kind or its host."""
+    def keep(s):
+        s = "".join(NP.fold(c) if missing(font, c) else c for c in " ".join(s.split()))
+        return " ".join("".join(c for c in s if not missing(font, c)).split())
+
+    host = link["url"].split("://", 1)[-1].split("/", 1)[0].split("@")[-1]
+    host = host[4:] if host.startswith("www.") else host
+    return keep(link["label"]) or LINK_NAMES.get(link.get("kind")) or keep(host) or "Link"
+
+
+def link_text(label):
+    """The label in capitals at the largest size that fits (12.5 px, else 11 px), else cut short with "…"."""
+    text = label.upper()
+
+    def width(t, s):
+        return math.ceil(28 + measure(MONO, t, s, LINK_TRACK, LINK_VAR) + 18)
+
+    size = 12.5 if width(text, 12.5) <= LINK_MAX else 11.0
+    if width(text, size) > LINK_MAX:
+        cut = text
+        while cut and width(cut.rstrip() + "…", size) > LINK_MAX:
+            cut = cut[:-1]
+        text = cut.rstrip() + "…"
+    return text, size
+
+
+def link_svg(theme, link):
+    """A link as in the original README: the label in Geist Mono capitals inside a thin pill of the thread's colour,
+    led by one nail. The pill's outline touches the image's edges, so with the README's space between buttons
+    they sit about as close as the original's."""
+    t = THEMES[theme]
+    text, size = link_text(drawable(link, MONO))
+    d, w, _, _ = text_path(MONO, text, size, LINK_TRACK, LINK_VAR)
+    hgt, left = 34, 28
+    W_ = math.ceil(left + w + 18)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W_} {hgt}" width="{W_}" height="{hgt}" role="img" '
+            f'aria-label="{NP.esc(link["label"])}">'
+            f'<rect x=".6" y="1" width="{W_ - 1.2:.1f}" height="{hgt - 2}" rx="{(hgt - 2) / 2:g}" fill="none" stroke="{t["line"]}" '
+            f'stroke-opacity=".75" stroke-width="1.2"/>'
+            f'<circle cx="15" cy="{hgt / 2:g}" r="2.3" fill="{t["nail"]}"/>'
+            f'<path transform="translate({left} {hgt / 2 + 4.5:g})" d="{d}" fill="{t["fg"]}"/></svg>')
+
+
 def main():
     data = thread.run(NAME)
     for theme in THEMES:
         svg, chords, nails = stage_svg(data, theme)
         NP.write(theme, svg)
+        for i, link in enumerate(CFG["links"]):
+            NP.write_link(i, theme, link_svg(theme, link))
     print(f"{NAME}: {' / '.join(data['lines'])} at {data['size']:.0f} px, {chords} chords, {nails} nails")
 
 

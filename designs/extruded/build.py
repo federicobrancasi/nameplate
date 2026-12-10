@@ -20,10 +20,10 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
-from sheet import (BASE_CSS, _noise, angle_dim, anim, arrowhead, bisector, ellipse_d, f, fit_notes, fit_phone, glyph,
-                   hex_rgb, ink_extent, layout_word, name_rows, num, pen_tracks, pick_arc, pick_vertex, PenTimeline,
-                   poly_d, poly_len, scale_label, stems, stroke_d, stroke_points, svg_doc, text_strokes, title,
-                   title_block, webp_uri, word_width, DETAIL_SCALES)
+from sheet import (BASE_CSS, LINK_MAX_W, _noise, angle_dim, anim, arrowhead, bisector, ellipse_d, f, fit_notes,
+                   fit_phone, glyph, hex_rgb, ink_extent, layout_word, link_arrow, link_doc, link_label, name_rows, num,
+                   pen_tracks, pick_arc, pick_vertex, PenTimeline, poly_d, poly_len, scale_label, stems, stroke_d,
+                   stroke_points, svg_doc, text_strokes, title, title_block, webp_uri, word_width, DETAIL_SCALES)
 
 CFG = NP.config()
 
@@ -437,12 +437,50 @@ def hero(theme, rows_at, S, notes, phone, pcap, HH):
     return svg, dict(name_end=T_NAME, ext_end=T_EXT + D_EXT, paper_kb=nbytes // 1024)
 
 
+# --------------------------------------------------------------------------------------------
+# Link buttons: small extruded plates, like the name
+# --------------------------------------------------------------------------------------------
+
+def link_plate(theme, label):
+    """A link button: a rounded plate extruded five layers up and to the right, the label in capitals and a ↗ in
+    the cutter's colour on its face. 50 px tall; the width follows the label."""
+    t = THEMES[theme]
+    cap0, h, pad = 12.5, 50, 22
+    nl, st = 5, (1.1, -1.1)
+    x0, y0 = 2, 2 + nl * -st[1]
+    ph_ = h - 4 - nl * -st[1]
+    cy = y0 + ph_ / 2
+    tl, tw, cap = link_label(label, x0 + pad, cy, cap0, 2.5, LINK_MAX_W - 78)
+    w = round(tw + 2 * pad + 24 + nl * st[0] + 4)
+    pw = w - 4 - nl * st[0]
+
+    def rect(dx, dy):
+        xa, xb, ya, yb = x0 + dx, x0 + dx + pw, y0 + dy, y0 + dy + ph_
+        return (f'M{f(xa + 4)} {f(ya)}H{f(xb - 4)}Q{f(xb)} {f(ya)} {f(xb)} {f(ya + 4)}V{f(yb - 4)}'
+                f'Q{f(xb)} {f(yb)} {f(xb - 4)} {f(yb)}H{f(xa + 4)}Q{f(xa)} {f(yb)} {f(xa)} {f(yb - 4)}V{f(ya + 4)}'
+                f'Q{f(xa)} {f(ya)} {f(xa + 4)} {f(ya)}Z')
+
+    body = []
+    for kk in range(nl, -1, -1):
+        wall, contour = layer_colors(t, kk * NL / nl) if kk else (t['face'], t['ink'])
+        sw = 1.4 if kk == 0 else (1.1 if kk == nl else .8)
+        if kk == nl:
+            contour = t['ink2']
+        body.append(f'<path d="{rect(st[0] * kk, st[1] * kk)}" fill="{wall}" stroke="{contour}" stroke-width="{sw}"/>')
+    body.append(f'<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{poly_d(tl)}" stroke="{t["ink"]}" '
+                f'stroke-width="{f(1.6 * cap / cap0)}"/><path d="{link_arrow(x0 + pad + tw + 12, cy)}" '
+                f'stroke="{t["cut"]}" stroke-width="1.4"/></g>')
+    return link_doc(w, h, '', ''.join(body), label)
+
+
 def main():
     rows_at, S = name_layout()
     notes, phone, pcap, HH = notes_layout(S)
     for th in THEMES:
         svg, info = hero(th, rows_at, S, notes, phone, pcap, HH)
         NP.write(th, svg)
+        for i, link in enumerate(CFG['links']):
+            NP.write_link(i, th, link_plate(th, link['label']))
         print(f'{th}: {len(svg) // 1024} KB (film {info["paper_kb"]} KB), name ends {info["name_end"]:.2f}s, extruded {info["ext_end"]:.2f}s')
     print(f'{CFG["name"]}: rows {[r for r, _ in rows_at]}, scale {S:.3f}, sheet 860x{HH}')
 

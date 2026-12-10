@@ -14,6 +14,7 @@ Steps (intermediates in $NAMEPLATE_CACHE):
                   2.9 MB) and stacks them in one SVG per theme: aurora frames, halo, the text as vector paths,
                   the drops' shadow, glass frames. One step-end CSS animation with a per-frame delay shows each
                   frame in turn, so the loop keeps full speed in Safari.
+  4. links.py     the link buttons: the original's glass pills (pills.mjs renders them with the same engine)
 """
 import base64
 import gzip
@@ -28,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 
+import links
 import nameplate as NP
 from nptext import measure, missing, text_path, wrap
 
@@ -393,6 +395,7 @@ def main():
     d = lays["d"]
     print(f"{NAME}: name {d['lines']} line(s) at {d['name_size'] * K:.1f} px, role {d['role_lines']} line(s)"
           + (f", {lays['p']['role_lines']} on a phone" if "p" in lays else ""))
+    links.main()  # the link buttons: links.py
 
 
 if __name__ == "__main__":

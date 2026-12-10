@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import links
 import nameplate as NP
 from nptext import missing
 
@@ -181,6 +182,7 @@ def main():
         svg = banner(theme, label)
         NP.write(theme, svg)
         print(f"{theme}: {OUT_W}x{lay['H'] * OUT_W / W:.0f}, {len(svg) / 1024:.0f} KB")
+    links.main()  # the link buttons: links.py
     print(f"done in {time.time() - t0:.0f}s")
 
 

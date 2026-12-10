@@ -431,6 +431,21 @@ svg{{overflow:hidden}}
     )
 
 
+def link_svg(theme, label):
+    """A link button in the plate's style: the label in Geist Mono capitals, an accent arrow, a hairline under it."""
+    c = THEMES[theme]
+    items = [(label.upper(), MONO, 12.5, 0, 1.1, {"wght": 480}), (" ↗", MONO, 12.5, 0, 0, {"wght": 400}, c["accent"])]
+    svg_t, w_t = runs(items, x=0, y=19)
+    w = math.ceil(w_t + 2)
+    pad = 12
+    W_ = w + 2 * pad
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W_}" height="34" viewBox="0 0 {W_} 34" role="img" '
+        f'aria-label="{NP.esc(label)}" fill="{c["text"]}"><g transform="translate({pad} 0)">{svg_t}</g>'
+        f'<path d="M{pad} 26.5H{w + pad}" stroke="{c["muted"]}" stroke-opacity=".55" stroke-width="1" fill="none"/></svg>'
+    )
+
+
 def main():
     info = compute()
     co = info["co"]
@@ -441,6 +456,8 @@ def main():
     dots, dots_css = build_dots(info)
     for theme in ("dark", "light"):
         NP.write(theme, stage_svg(theme, info, chain, origin, paths, trail_css, dots, dots_css))
+        for i, link in enumerate(CFG["links"]):
+            NP.write_link(i, theme, link_svg(theme, link["label"]))
     print(f"{NAME}: {len(order)} circles, {len(paths)} strokes, path length {info['length']:.0f}, scale {info['S']:.2f}")
 
 

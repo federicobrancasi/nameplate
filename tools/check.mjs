@@ -3,7 +3,8 @@
 //
 //   node tools/check.mjs [--out nameplate] [--designs slug,slug] [--frames 1,3,6] [--dest .cache/check]
 //
-// For each banner: an <img width="100%"> with no height (as in the README) in GitHub's 846 px column,
+// For each banner: an <img width="100%"> with no height (as in the README) in GitHub's 846 px column, and its
+// link buttons in a centred row under it,
 // dark and light, plus the ~308 px phone column (dark). Writes <dest>/<slug>/<view>-<t>s.png and a
 // contact sheet <dest>/sheet-<view>.png (needs ImageMagick for the sheet).
 import { execFileSync } from 'node:child_process';
@@ -38,12 +39,15 @@ for (const v of VIEWS) {
 		const dir = path.join(dest, b.design);
 		fs.mkdirSync(dir, { recursive: true });
 		const html = path.join(dir, `${v.key}.html`);
-		fs.writeFileSync(html, `<!doctype html><body style="margin:0;padding:16px;background:${bg}"><img id="b" src="${src}" width="100%" style="display:block;max-width:100%"></body>`);
+		// The link buttons sit in a centred row under the banner, one space apart, as `nameplate snippet` writes them.
+		const linkRow = (b.links ?? []).map(l => `<a href="#"><img src="${pathToFileURL(path.join(out, l[v.theme])).href}" style="max-width:100%;vertical-align:middle"></a>`).join(' ');
+		fs.writeFileSync(html, `<!doctype html><body style="margin:0;padding:16px;background:${bg};font:16px -apple-system,sans-serif"><img id="b" src="${src}" width="100%" style="display:block;max-width:100%">${linkRow ? `<p style="text-align:center;margin:16px 0 0">${linkRow}</p>` : ''}</body>`);
 		await page.goto(pathToFileURL(html).href);
-		await page.waitForFunction(() => document.getElementById('b').complete);
+		await page.waitForFunction(() => [...document.images].every(i => i.complete));
 		const h = await page.$eval('#b', e => e.getBoundingClientRect().height);
 		(heights[b.design] ??= {})[v.key] = Math.round(h);
-		await page.setViewportSize({ width: v.col + 32, height: Math.ceil(h) + 32 });
+		const full = await page.evaluate(() => document.body.scrollHeight);
+		await page.setViewportSize({ width: v.col + 32, height: Math.ceil(full) });
 		const start = Date.now();
 		for (const t of frames) {
 			const wait = t * 1000 - (Date.now() - start);

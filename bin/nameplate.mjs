@@ -3,18 +3,23 @@
 //
 //   node bin/nameplate.mjs list
 //   node bin/nameplate.mjs build --name "Ada Lovelace" [--role "…"] [--before "…"] [--website "…"] [--github user]
+//                                [--link "LinkedIn=https://…" …] [--links "Label | URL" lines]
 //                                [--designs all|slug,slug] [--out nameplate] [--jobs 1] [--force]
 //   node bin/nameplate.mjs build --config nameplate.json …
-//   node bin/nameplate.mjs rotate [--out nameplate]       copy one random banner to <out>/banner-{dark,light}.svg
+//   node bin/nameplate.mjs rotate [--out nameplate]       copy one random banner (and its links) to <out>/banner/
+//   node bin/nameplate.mjs snippet [--out nameplate] [--worker https://host --user you | --design slug | --rotate]
+//                                                         print the README markup for the banner and its links
 //
 // Every design lives in designs/<slug>/ with a design.json ({"name", "tagline", "build": "<command>", …}).
-// Its build command runs in that folder and writes <out>/<slug>/dark.svg and light.svg. This script then
-// checks each banner against what GitHub accepts and writes <out>/index.json, which lists every banner.
+// Its build command runs in that folder and writes <out>/<slug>/dark.svg and light.svg, plus one button per
+// link: <out>/<slug>/links/<i>-dark.svg and -light.svg. This script then checks each image against what
+// GitHub accepts and writes <out>/index.json, which lists every banner with its links.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { linkKind } from '../lib/nameplate.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -28,10 +33,20 @@ function parseArgs(argv) {
 		if (!a.startsWith('--')) continue;
 		const key = a.slice(2);
 		const next = rest[i + 1];
-		if (next === undefined || next.startsWith('--')) opts[key] = true;
-		else { opts[key] = next; i++; }
+		const value = next === undefined || next.startsWith('--') ? true : (i++, next);
+		if (key === 'link') (opts.link ??= []).push(value);
+		else opts[key] = value;
 	}
 	return { cmd, opts };
+}
+
+// 'Label=URL' (from --link) or 'Label | URL' (one per line, from --links or the Action's links input).
+export function parseLinks(lines) {
+	return lines.map(l => String(l).trim()).filter(Boolean).map(l => {
+		const m = l.match(/^(.*?)\s*(?:\||=)\s*((?:https?:\/\/|mailto:)\S+)$/);
+		if (!m || !m[1].trim()) throw new Error(`nameplate: a link must be "Label | https://…" (or Label=URL), not "${l}"`);
+		return { label: m[1].trim(), url: m[2] };
+	});
 }
 
 export function listDesigns() {
@@ -46,9 +61,13 @@ function readConfig(opts) {
 	let cfg = {};
 	if (opts.config) cfg = JSON.parse(fs.readFileSync(path.resolve(opts.config), 'utf8'));
 	for (const k of FIELDS) if (typeof opts[k] === 'string') cfg[k] = opts[k];
+	if (typeof opts.links === 'string') cfg.links = parseLinks(opts.links.split('\n'));
+	if (opts.link) cfg.links = parseLinks(opts.link);
 	const out = {};
 	for (const k of FIELDS) out[k] = typeof cfg[k] === 'string' ? cfg[k].trim() : '';
 	if (!out.name) throw new Error('nameplate: give a name with --name "Your Name" (or "name" in --config)');
+	out.links = (cfg.links ?? []).map(l => ({ label: String(l.label).trim(), url: String(l.url).trim() }));
+	if (out.links.length > 8) throw new Error('nameplate: at most 8 links');
 	return out;
 }
 
@@ -79,6 +98,21 @@ export function bannerSize(file) {
 		return null;
 	}
 	throw new Error(`nameplate: banners must be SVG (raster frames go inside the SVG): ${file}`);
+}
+
+// Link buttons: one small SVG per link and theme, with a fixed px size that fits GitHub's phone column.
+export function checkLinks(dest, count) {
+	const problems = [];
+	for (let i = 0; i < count; i++) {
+		for (const theme of ['dark', 'light']) {
+			const f = path.join(dest, 'links', `${i}-${theme}.svg`);
+			if (!fs.existsSync(f)) { problems.push(`no links/${i}-${theme}.svg written`); continue; }
+			const c = checkBanner(f);
+			problems.push(...c.problems.map(p => `links/${i}-${theme}.svg: ${p}`));
+			if (c.size && (c.size.fluid || c.size.width > 300 || c.size.height > 64)) problems.push(`links/${i}-${theme}.svg is ${c.size.width ?? '100%'} x ${c.size.height}: give it a fixed size of at most 300 x 64 px`);
+		}
+	}
+	return problems;
 }
 
 export function checkBanner(file) {
@@ -173,6 +207,8 @@ async function build(opts) {
 				r.files[theme] = c;
 				if (c.problems.length) { r.ok = false; r.error = `${theme}.svg: ${c.problems.join('; ')}`; }
 			}
+			const lp = checkLinks(dest, cfg.links.length);
+			if (r.ok && lp.length) { r.ok = false; r.error = lp.join('; '); }
 			if (r.ok) fs.writeFileSync(stampFile, stamp);
 			results[d.slug] = r;
 			console.log(`[${d.slug}] ${r.ok ? 'OK' : 'PROBLEM: ' + r.error} (${secs}s${r.files?.dark ? `, ${(r.files.dark.bytes / 1024).toFixed(0)} KB dark, ${(r.files.light?.bytes / 1024 || 0).toFixed(0)} KB light` : ''})`);
@@ -187,7 +223,7 @@ async function build(opts) {
 	process.exitCode = failed.length ? 1 : 0;
 }
 
-// index.json lists every banner in <out> that passes the checks (also ones built by earlier runs).
+// index.json lists every banner in <out> that passes the checks (also ones built by earlier runs), with its links.
 function writeIndex(out, cfg) {
 	const designs = Object.fromEntries(listDesigns().map(d => [d.slug, d]));
 	const banners = [];
@@ -196,25 +232,72 @@ function writeIndex(out, cfg) {
 		const dark = path.join(out, slug, 'dark.svg'), light = path.join(out, slug, 'light.svg');
 		if (!d || !fs.existsSync(dark) || !fs.existsSync(light)) continue;
 		const cd = checkBanner(dark), cl = checkBanner(light);
-		if (cd.problems.length || cl.problems.length) continue;
-		banners.push({ design: slug, title: d.name, dark: `${slug}/dark.svg`, light: `${slug}/light.svg`, ...cd.size, bytes: { dark: cd.bytes, light: cl.bytes } });
+		if (cd.problems.length || cl.problems.length || checkLinks(path.join(out, slug), cfg.links.length).length) continue;
+		const links = cfg.links.map((_, i) => ({ dark: `${slug}/links/${i}-dark.svg`, light: `${slug}/links/${i}-light.svg` }));
+		banners.push({ design: slug, title: d.name, dark: `${slug}/dark.svg`, light: `${slug}/light.svg`, ...cd.size, bytes: { dark: cd.bytes, light: cl.bytes }, links });
 	}
-	fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ generator: 'nameplate', name: cfg.name, banners }, null, 2) + '\n');
+	const links = cfg.links.map(l => ({ ...l, kind: linkKind(l.url) }));
+	fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ generator: 'nameplate', name: cfg.name, role: cfg.role, before: cfg.before, links, banners }, null, 2) + '\n');
 	return banners;
 }
 
+function readIndex(out) {
+	const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));
+	if (!index.banners?.length) throw new Error('nameplate: no banners in index.json; run build first');
+	return index;
+}
+
+// Copy one random banner (not the current one) and its link buttons to <out>/banner/.
 function rotate(opts) {
 	const out = path.resolve(opts.out ?? 'nameplate');
-	const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));
-	if (!index.banners.length) throw new Error('nameplate: no banners in index.json; run build first');
+	const index = readIndex(out);
+	const dest = path.join(out, 'banner');
 	let current = null;
-	try { current = JSON.parse(fs.readFileSync(path.join(out, 'banner.json'), 'utf8')).design; } catch {}
+	try { current = JSON.parse(fs.readFileSync(path.join(dest, 'banner.json'), 'utf8')).design; } catch {}
 	const pool = index.banners.length > 1 ? index.banners.filter(b => b.design !== current) : index.banners;
 	const pick = pool[crypto.randomInt(pool.length)];
-	fs.copyFileSync(path.join(out, pick.dark), path.join(out, 'banner-dark.svg'));
-	fs.copyFileSync(path.join(out, pick.light), path.join(out, 'banner-light.svg'));
-	fs.writeFileSync(path.join(out, 'banner.json'), JSON.stringify({ design: pick.design, title: pick.title }, null, 2) + '\n');
+	fs.rmSync(dest, { recursive: true, force: true });
+	fs.mkdirSync(path.join(dest, 'links'), { recursive: true });
+	fs.copyFileSync(path.join(out, pick.dark), path.join(dest, 'dark.svg'));
+	fs.copyFileSync(path.join(out, pick.light), path.join(dest, 'light.svg'));
+	(pick.links ?? []).forEach((l, i) => {
+		fs.copyFileSync(path.join(out, l.dark), path.join(dest, 'links', `${i}-dark.svg`));
+		fs.copyFileSync(path.join(out, l.light), path.join(dest, 'links', `${i}-light.svg`));
+	});
+	fs.writeFileSync(path.join(dest, 'banner.json'), JSON.stringify({ design: pick.design, title: pick.title }, null, 2) + '\n');
 	console.log(`banner: ${pick.title} (${pick.design})`);
+}
+
+// The README markup: the banner, then one button per link, each its own <a>. Three ways to point at them:
+//   --worker https://host --user you   a random design on every visit (from a nameplate Worker)
+//   --design slug                      always the same design
+//   (default)                          the banner picked by `rotate`, in <out>/banner/
+export function snippet(index, { base = 'nameplate', worker, user, design } = {}) {
+	const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+	const plain = s => String(s ?? '').replace(/\*/g, '');
+	let banner, link;
+	if (worker) {
+		if (!user) throw new Error('nameplate: --worker needs --user <your GitHub username>');
+		const w = worker.replace(/\/+$/, '');
+		banner = t => `${w}/${user}/${t}.svg`;
+		link = (i, t) => `${w}/${user}/link/${i}/${t}.svg`;
+	} else if (design) {
+		if (!index.banners.some(b => b.design === design)) throw new Error(`nameplate: no banner for "${design}" in index.json`);
+		banner = t => `${base}/${design}/${t}.svg`;
+		link = (i, t) => `${base}/${design}/links/${i}-${t}.svg`;
+	} else {
+		banner = t => `${base}/banner/${t}.svg`;
+		link = (i, t) => `${base}/banner/links/${i}-${t}.svg`;
+	}
+	const alt = [index.name, plain(index.role), plain(index.before)].filter(Boolean).join('. ').replace(/\.\./g, '.');
+	const pic = (dark, light, a) => `<picture><source media="(prefers-color-scheme: dark)" srcset="${esc(dark)}"><img src="${esc(light)}" alt="${esc(a)}"${a === alt ? ' width="100%"' : ''}></picture>`;
+	const lines = ['<p align="center">', `  ${pic(banner('dark'), banner('light'), alt)}`, '</p>'];
+	if (index.links?.length) {
+		lines.push('', '<p align="center">');
+		index.links.forEach((l, i) => lines.push(`  <a href="${esc(l.url)}">${pic(link(i, 'dark'), link(i, 'light'), l.label)}</a>`));
+		lines.push('</p>');
+	}
+	return lines.join('\n') + '\n';
 }
 
 function list() {
@@ -226,9 +309,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 	try {
 		if (cmd === 'build') await build(opts);
 		else if (cmd === 'rotate') rotate(opts);
+		else if (cmd === 'snippet') {
+			const out = path.resolve(opts.out ?? 'nameplate');
+			process.stdout.write(snippet(readIndex(out), { base: opts.base ?? (typeof opts.out === 'string' ? opts.out : 'nameplate'), worker: opts.worker, user: opts.user, design: opts.design }));
+		}
 		else if (cmd === 'list') list();
 		else {
-			console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 9).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
+			console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 11).map(l => l.replace(/^\/\/ ?/, '')).join('\n'));
 		}
 	} catch (e) {
 		console.error(e.message);

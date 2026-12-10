@@ -1,61 +1,123 @@
 // node --test worker/
-// Runs the Worker's fetch handler against a fake raw.githubusercontent.com.
+// Runs the Worker's fetch handler against a fake raw.githubusercontent.com and an in-memory Durable Object.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import worker, { pick } from './src/index.js';
+import worker, { Picker, pick } from './src/index.js';
 
+const DESIGNS = ['epicycles', 'lattice', 'riso'];
 const INDEX = {
 	generator: 'nameplate',
 	name: 'Ada Lovelace',
-	banners: [
-		{ design: 'epicycles', dark: 'epicycles/dark.svg', light: 'epicycles/light.svg' },
-		{ design: 'lattice', dark: 'lattice/dark.svg', light: 'lattice/light.svg' },
-	],
+	links: [{ label: 'GitHub', url: 'https://github.com/ada', kind: 'github' }, { label: 'Email', url: 'mailto:ada@example.org', kind: 'email' }],
+	banners: DESIGNS.map(d => ({
+		design: d, dark: `${d}/dark.svg`, light: `${d}/light.svg`,
+		links: [0, 1].map(i => ({ dark: `${d}/links/${i}-dark.svg`, light: `${d}/links/${i}-light.svg` })),
+	})),
 };
-const FILES = {
-	'https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/index.json': JSON.stringify(INDEX),
-	'https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/epicycles/dark.svg': '<svg id="epicycles-dark"/>',
-	'https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/epicycles/light.svg': '<svg id="epicycles-light"/>',
-	'https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/lattice/dark.svg': '<svg id="lattice-dark"/>',
-	'https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/lattice/light.svg': '<svg id="lattice-light"/>',
-};
+const FILES = { 'https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/index.json': JSON.stringify(INDEX) };
+for (const d of DESIGNS) for (const t of ['dark', 'light']) {
+	FILES[`https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/${d}/${t}.svg`] = `<svg id="${d}-${t}"/>`;
+	for (const i of [0, 1]) FILES[`https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/${d}/links/${i}-${t}.svg`] = `<svg id="${d}-link${i}-${t}"/>`;
+}
 globalThis.fetch = async url => FILES[url] !== undefined ? new Response(FILES[url]) : new Response('404', { status: 404 });
-const env = { USERS: 'ada', DIR: 'nameplate' };
-const get = path => worker.fetch(new Request(`https://nameplate.test${path}`), env);
+
+// A stand-in for the Durable Object namespace: one Picker per name, like Cloudflare's.
+function namespace() {
+	const objects = new Map();
+	return {
+		idFromName: name => name,
+		get: id => {
+			if (!objects.has(id)) objects.set(id, new Picker());
+			const obj = objects.get(id);
+			return { fetch: (url, init) => obj.fetch(new Request(url, init)) };
+		},
+	};
+}
+const env = (extra = {}) => ({ USERS: 'ada', DIR: 'nameplate', PICKER: namespace(), GAP_MS: '2000', ...extra });
+const get = (path, e) => worker.fetch(new Request(`https://nameplate.test${path}`), e);
+const realNow = Date.now;
+const at = ms => { Date.now = () => ms; };
 
 test('serves a banner of the requested theme with no-cache headers', async () => {
-	const res = await get('/ada/dark.svg');
+	const res = await get('/ada/dark.svg', env());
 	assert.equal(res.status, 200);
 	assert.equal(res.headers.get('content-type'), 'image/svg+xml');
 	assert.match(res.headers.get('cache-control'), /no-store/);
 	const body = await res.text();
 	assert.equal(res.headers.get('content-length'), String(new TextEncoder().encode(body).byteLength));
-	assert.match(body, /-dark"/);
-	assert.match(body, new RegExp(res.headers.get('x-nameplate-design')));
+	assert.equal(body, `<svg id="${res.headers.get('x-nameplate-design')}-dark"/>`);
 });
 
-test('picks among all banners over many requests', async () => {
+test('the banner and its link buttons of one page view show the same design', async () => {
+	const e = env();
+	for (let view = 0; view < 6; view++) {
+		const t0 = 1_000_000 + view * 10_000;
+		at(t0);
+		const banner = await get('/ada/light.svg', e);
+		const design = banner.headers.get('x-nameplate-design');
+		at(t0 + 300);
+		const link0 = await get('/ada/link/0/light.svg', e);
+		at(t0 + 600);
+		const link1 = await get('/ada/link/1/light.svg', e);
+		assert.equal(link0.headers.get('x-nameplate-design'), design);
+		assert.equal(link1.headers.get('x-nameplate-design'), design);
+		assert.equal(await link1.text(), `<svg id="${design}-link1-light"/>`);
+	}
+	Date.now = realNow;
+});
+
+test('a new page view (after a pause) gets a different design', async () => {
+	const e = env();
+	let previous = null;
+	for (let view = 0; view < 10; view++) {
+		at(2_000_000 + view * 5_000);
+		const design = (await get('/ada/dark.svg', e)).headers.get('x-nameplate-design');
+		assert.notEqual(design, previous);
+		previous = design;
+	}
+	Date.now = realNow;
+});
+
+test('links that arrive before the banner still match it', async () => {
+	const e = env();
+	at(3_000_000);
+	const link = (await get('/ada/link/1/dark.svg', e)).headers.get('x-nameplate-design');
+	at(3_000_150);
+	const banner = (await get('/ada/dark.svg', e)).headers.get('x-nameplate-design');
+	assert.equal(link, banner);
+	Date.now = realNow;
+});
+
+test('without a Durable Object it still serves a random design', async () => {
 	const seen = new Set();
-	for (let i = 0; i < 40; i++) seen.add((await get('/ada/light')).headers.get('x-nameplate-design'));
-	assert.deepEqual([...seen].sort(), ['epicycles', 'lattice']);
+	for (let i = 0; i < 40; i++) seen.add((await get('/ada/light', env({ PICKER: undefined }))).headers.get('x-nameplate-design'));
+	assert.deepEqual([...seen].sort(), DESIGNS);
 });
 
 test('?only= limits the choice', async () => {
-	for (let i = 0; i < 10; i++) assert.equal((await get('/ada/dark.svg?only=lattice')).headers.get('x-nameplate-design'), 'lattice');
-	assert.equal((await get('/ada/dark.svg?only=nope')).status, 404);
+	for (let i = 0; i < 5; i++) {
+		at(4_000_000 + i * 5_000);
+		assert.equal((await get('/ada/dark.svg?only=lattice', env())).headers.get('x-nameplate-design'), 'lattice');
+	}
+	Date.now = realNow;
+	assert.equal((await get('/ada/dark.svg?only=nope', env())).status, 404);
 });
 
-test('refuses users that are not listed, bad names and bad paths', async () => {
-	assert.equal((await get('/someone/dark.svg')).status, 403);
-	assert.equal((await get('/a..b/dark.svg')).status, 400);
-	assert.equal((await get('/ada/blue.svg')).status, 404);
-	assert.equal((await get('/ada')).status, 404);
+test('refuses users that are not listed, bad names, bad paths and missing links', async () => {
+	assert.equal((await get('/someone/dark.svg', env())).status, 403);
+	assert.equal((await get('/a..b/dark.svg', env())).status, 400);
+	assert.equal((await get('/ada/blue.svg', env())).status, 404);
+	assert.equal((await get('/ada', env())).status, 404);
+	assert.equal((await get('/ada/link/7/dark.svg', env())).status, 404);
 });
 
 test('ignores index entries that point outside the folder', async () => {
-	FILES['https://raw.githubusercontent.com/evil/evil/HEAD/nameplate/index.json'] = JSON.stringify({ banners: [{ design: 'x', dark: '../../other/repo.svg', light: 'https://x.test/a.svg' }] });
-	const res = await worker.fetch(new Request('https://nameplate.test/evil/dark.svg'), { USERS: '*' });
-	assert.equal(res.status, 404);
+	FILES['https://raw.githubusercontent.com/evil/evil/HEAD/nameplate/index.json'] = JSON.stringify({
+		banners: [{ design: 'x', dark: '../../other/repo.svg', light: 'https://x.test/a.svg', links: [{ dark: 'a/../../b.svg' }] }],
+	});
+	const e = env({ USERS: '*' });
+	assert.equal((await worker.fetch(new Request('https://nameplate.test/evil/dark.svg'), e)).status, 404);
+	assert.equal((await worker.fetch(new Request('https://nameplate.test/evil/link/0/dark.svg'), e)).status, 404);
 });
 
 test('pick covers the whole list', () => {

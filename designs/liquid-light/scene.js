@@ -67,3 +67,48 @@ export function hero({ theme, layout, period }) {
 		},
 	};
 }
+
+// A link button: the original's pill (13-liquid-light, scenes.js), a frosted liquid-glass capsule over a small light,
+// in its 360 x 128 design space; `pill.w` makes it wider for a long label (its two lights spread with it). The label
+// is vector in the SVG, on top.
+const HUES = {
+	// [dark: emitted light], [light: what the light leaves behind]
+	azure: { dark: ['#3d8bff', '#6b4dff', '#3ff0d2'], light: ['#6fa8ff', '#9a86ff', '#5fdcc8'] },
+	violet: { dark: ['#b44dff', '#ff6cc4', '#6b4dff'], light: ['#c98cff', '#ff8cc6', '#9a86ff'] },
+	teal: { dark: ['#3ff0d2', '#3d8bff', '#6bffa8'], light: ['#4fd8c0', '#6fa8ff', '#7fe0a0'] },
+	ember: { dark: ['#ff8a4d', '#ff6cc4', '#ffc857'], light: ['#ffab7a', '#ff8cc6', '#ffd27a'] },
+};
+
+export function pill({ theme, pill: p }) {
+	const w = p.w, h = 128, m = 16, k = w / 360, g = k ** 0.75;
+	const dark = theme === 'dark';
+	const hue = HUES[p.hue][theme];
+	return {
+		W: w, H: h, period: 6,
+		bg: dark ? '#0d1117' : '#ffffff',
+		frostSigma: 12,
+		outFade: 8,
+		aurora: {
+			palette: [hue[0], hue[1], hue[1], hue[2], hue[2], hue[0]],
+			palK: dark ? 1 : 2.0,
+			gain: dark ? 1.0 : 1.5,
+			fade: 10,
+			maskIn: 0.7,
+			halo: 0,
+			seed: p.seed ?? 0,
+			ribbons: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+			blobs: [[-0.55 * k, 0.05, 0.34 * g, 0.55], [0.6 * k, -0.05, 0.32 * g, 0.45], [0, 0.3, 0.3 * g, 0.25], [0, 0, 0, 0]],
+		},
+		glass() {
+			return {
+				shapes: [{ x: w / 2, y: h / 2 - 2, hw: w / 2 - m, hh: h / 2 - m, r: h / 2 - m, profile: 0, frost: 0.7, bezel: 24, thick: 28 }],
+				material: {
+					k: 10, thick: 28, refr: 1.2, ior: 1.5, disp: 0.04, light: [-0.6, -0.8],
+					spec: dark ? 0.6 : 0.5, rim: dark ? 0.7 : 0.9, refl: dark ? 0.5 : 0.2, glow: 0,
+					veil: dark ? ['#0d1117', 0.35] : ['#ffffff', 0.3],
+					shadow: dark ? 0.3 : 0.12, shadowBlur: 9, shadowOff: [0, 6], edgeLine: dark ? 0 : 0.3,
+				},
+			};
+		},
+	};
+}

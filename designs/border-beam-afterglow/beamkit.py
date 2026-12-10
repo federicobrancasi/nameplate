@@ -1,6 +1,6 @@
 """Pieces shared by the Border Beam designs: number formatting, rounded-rect geometry with arc-length lookup,
-colour ramps, Geist text as SVG paths (HarfBuzz shaping, em tracking), and how the config's name, role and
-'before' lines are laid out on the card."""
+colour ramps, Geist text as SVG paths (HarfBuzz shaping, em tracking), how the config's name, role and
+'before' lines are laid out on the card, and the link buttons under it."""
 import math
 import re
 
@@ -309,3 +309,117 @@ def phone_layout(name, role, name_style, pitch, role_style, role_gap, y0, y1, bi
     ys = [first + i * pitch * size for i in range(len(lines))]
     return dict(lines=lines, size=size, ys=ys, role_style=rs, role_lines=rlines,
                 role_ys=[ys[-1] + role_gap + 48 * i for i in range(len(rlines))])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Link buttons: pills under the card, as on the original page. The first link is the solid primary pill (label and
+# an arrow), the others are ghost pills with a line icon picked by the link's kind.
+# Icons are 16-unit line icons drawn for these designs; the X mark is from Simple Icons (CC0).
+# ---------------------------------------------------------------------------------------------------------------
+LINE_ICONS = {
+    'repo': '<path d="M3.5 12.75v-9c0-.69.56-1.25 1.25-1.25h7.75v9H4.75c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25h7.75"/>'
+            '<path d="M6 2.5v5l1.25-1 1.25 1v-5"/>',
+    'globe': '<circle cx="8" cy="8" r="5.75"/><path d="M2.25 8h11.5"/><path d="M8 2.25c1.6 1.6 2.4 3.5 2.4 5.75S9.6 12.15 8 13.75c-1.6-1.6-2.4-3.5-2.4-5.75S6.4 3.85 8 2.25z"/>',
+    'mail': '<rect x="2" y="3.5" width="12" height="9" rx="1.75"/><path d="m2.6 4.6 5.4 4 5.4-4"/>',
+}
+X_PATH = ('M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 '
+          '24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z')
+KIND_ICON = {'github': 'repo', 'linkedin': 'linkedin', 'x': 'x', 'email': 'mail', 'website': 'globe'}
+
+BPAL = {
+    'dark': dict(primFill='#ededef', primText='#0a0a0b', ghostFill='#ffffff', ghostFillA=0.035, ghostLine='#ffffff',
+                 ghostLineA=0.15, ghostText='#ededef', ghostIcon='#a1a1aa', bg='#0d1117'),
+    'light': dict(primFill='#0a0a0b', primText='#ffffff', ghostFill='#ffffff', ghostFillA=1, ghostLine='#000000',
+                  ghostLineA=0.12, ghostText='#18181b', ghostIcon='#52525b', bg='#ffffff'),
+}
+# Pill height; transparent margins left/right (with the README's one space they give the original's ~13 px gap)
+# and top/bottom (so wrapped rows on a phone don't touch); the widest a button may get.
+BH, BM, BV, BMAX = 40, 4.25, 3, 300
+LABEL = (14.5, 520, -0.005)  # size, weight, tracking of the label
+LABEL_MIN = 12.5
+
+
+def _line_icon(name, x, y, size, color, sw=1.4):
+    s = size / 16
+    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})" stroke="{color}" stroke-width="{f(sw / s)}" '
+            f'stroke-linecap="round" stroke-linejoin="round" fill="none">{LINE_ICONS[name]}</g>')
+
+
+def _linkedin_icon(x, y, size, color, bg):
+    s = size / 16
+    letters = Style(9.6, 700, -0.02).d('in', 8, 12.2, 'middle')
+    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})"><rect x="1" y="1" width="14" height="14" rx="3" '
+            f'fill="{color}"/><path d="{letters}" fill="{bg}"/></g>')
+
+
+def _x_icon(x, y, size, color):
+    s = size / 24
+    return f'<path transform="translate({f(x)} {f(y)}) scale({f(s)})" d="{X_PATH}" fill="{color}"/>'
+
+
+def _arrow_e(x, y, size, color, sw=1.5):
+    s = size / 16
+    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})" stroke="{color}" stroke-width="{f(sw / s)}" '
+            f'stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 8h10"/><path d="m9 4 4 4-4 4"/></g>')
+
+
+def _icon(kind, x, y, size, color, bg):
+    name = KIND_ICON.get(kind, 'globe')
+    if name == 'linkedin':
+        return _linkedin_icon(x, y, size, color, bg)
+    if name == 'x':
+        return _x_icon(x + 1.5, y + 1.5, size - 3, color)
+    return _line_icon(name, x, y, size, color)
+
+
+def _drawable(text):
+    """The label as Geist can draw it: letters it lacks folded to ASCII, the rest (emoji, CJK) left out."""
+    ok = lambda c: c.isspace() or not missing(SANS, c)
+    out = ''.join(c if ok(c) else ''.join(k for k in NP.fold(c) if ok(k)) for c in text)
+    return ' '.join(out.split()) or 'Link'
+
+
+def _fit_label(text, max_w):
+    """The label's style and text: at the design size if it fits in max_w, else a little smaller, else cut with '…'."""
+    text = _drawable(text)
+    size, wght, tr = LABEL
+    st = Style(size, wght, tr)
+    w = st.width(text)
+    if w <= max_w:
+        return st, text
+    st = Style(max(LABEL_MIN, size * max_w / w), wght, tr)
+    if st.width(text) <= max_w:
+        return st, text
+    while len(text) > 1 and st.width(text.rstrip() + '…') > max_w:
+        text = text[:-1]
+    return st, text.rstrip() + '…'
+
+
+def link_button(theme, link, primary=False):
+    """One link button as its own SVG: the primary pill (label and arrow) or a ghost pill (icon and label)."""
+    p = BPAL[theme]
+    label = link['label']
+    pad = (18 + 8 + 14 + 16) if primary else (15 + 16 + 8 + 17)  # everything in the pill but the label
+    st, text = _fit_label(label, BMAX - 2 * BM - pad)
+    tw = st.width(text)
+    w = pad + tw
+    W, H = math.ceil(w + 2 * BM), BH + 2 * BV
+    base = BV + 25 - (LABEL[0] - st.size) * CAP / 2  # keeps the caps centred when the label shrinks
+    x0, y0 = (W - w) / 2, BV
+    o = [svg_open(W, H, label)]
+    if primary:
+        o.append('<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/>'
+                 '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>')
+        o.append(f'<rect x="{f(x0)}" y="{f(y0)}" width="{f(w)}" height="{BH}" rx="{BH / 2}" fill="{p["primFill"]}"/>')
+        o.append(f'<rect x="{f(x0 + .5)}" y="{f(y0 + .5)}" width="{f(w - 1)}" height="{BH - 1}" rx="{BH / 2 - .5}" stroke="url(#pg)"/>')
+        o.append(f'<path d="{st.d(text, x0 + 18, base)}" fill="{p["primText"]}"/>')
+        o.append(_arrow_e(x0 + 18 + tw + 8, y0 + 13, 14, p['primText'], 1.6))
+    else:
+        o.append(f'<rect x="{f(x0 + .5)}" y="{f(y0 + .5)}" width="{f(w - 1)}" height="{BH - 1}" rx="{BH / 2 - .5}" '
+                 f'fill="{p["ghostFill"]}" fill-opacity="{p["ghostFillA"]}" stroke="{p["ghostLine"]}" '
+                 f'stroke-opacity="{p["ghostLineA"]}"/>')
+        ix, iy = x0 + 15, y0 + (BH - 16) / 2
+        o.append(_icon(link.get('kind'), ix, iy, 16, p['ghostIcon'], p['bg']))
+        o.append(f'<path d="{st.d(text, ix + 16 + 8, base)}" fill="{p["ghostText"]}"/>')
+    o.append('</svg>')
+    return ''.join(o)

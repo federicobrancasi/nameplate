@@ -12,7 +12,8 @@
 // Drawn over each other in the order light, halo, text (vector, in the SVG), shadow, glass, they give the
 // finished picture.
 // The text itself is vector in the SVG, between the halo and the glass.
-import { hero } from './scene.js';
+// With `pill` in the options it renders a link button instead (the original's frosted glass pill, mode 0).
+import { hero, pill } from './scene.js';
 
 const canvas = document.getElementById('gl');
 let gl, P = {}, T = {}, scene, opts, Wp, Hp;
@@ -163,6 +164,9 @@ uniform vec3 uTint;
 uniform vec2 uLight;
 uniform float uSpec, uRim, uRefl, uGlow, uShadow, uShadowBlur, uCaustic, uEdgeLine;
 uniform vec2 uShadowOff;
+uniform vec4 uVeil;           // rgb (linear), amount: tones the frosted light inside a pill, for its label
+uniform float uOutFade;       // the finished picture fades to the page over this many design units at its edges
+uniform vec3 uBg;
 
 float prof(float x, float pf){ x = clamp(x, 0., 1.); return mix(pow(1. - pow(1. - x, 4.), .25), sqrt(1. - (1. - x) * (1. - x)), pf); }
 float profInv(float y, float pf){ y = clamp(y, 0., 1.); return mix(1. - pow(1. - y * y * y * y, .25), 1. - sqrt(1. - y * y), pf); }
@@ -232,6 +236,7 @@ void main(){
 				refr[c] = bgAt(p + off, frost)[c];
 			}
 			glass = refr * uTint;
+			glass = mix(glass, uVeil.rgb, uVeil.a * smoothstep(0., -30., d));
 			float F = .04 + .96 * pow(1. - n.z, 5.);
 			vec3 env = bgAt(p - n.xy * 160., 1.) * 1.3 + (uTheme < .5 ? vec3(.01, .012, .02) : vec3(.85));
 			glass = mix(glass, env, clamp(F * uRefl, 0., 1.));
@@ -269,6 +274,10 @@ void main(){
 		if (a < 1.5 / 255. || inside < -3. / uScale){ o = vec4(0); return; }
 		o = vec4(xs / a, a);
 		return;
+	}
+	if (uOutFade > 0.){
+		float e = min(min(p.x, uDim.x - p.x), min(p.y, uDim.y - p.y));
+		col = mix(uBg, col, smoothstep(0., uOutFade, e));
 	}
 	o = vec4(toSrgb(col) + dither(), 1.);
 }`;
@@ -339,7 +348,7 @@ const pal = (cols, theme, k = 1) => cols.flatMap(h => {
 
 function init(o) {
 	opts = { scale: 1, ...o };
-	scene = hero(opts);
+	scene = (opts.pill ? pill : hero)(opts);
 	Wp = Math.round(scene.W * opts.scale); Hp = Math.round(scene.H * opts.scale);
 	canvas.width = Wp; canvas.height = Hp;
 	gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false, alpha: true });
@@ -449,6 +458,9 @@ function render(t, mode = 0, tl = t) {
 	gl.uniform2fv(pr.u.uShadowOff, m.shadowOff ?? [0, 20]);
 	gl.uniform1f(pr.u.uCaustic, m.caustic ?? 0);
 	gl.uniform1f(pr.u.uEdgeLine, m.edgeLine ?? 0);
+	gl.uniform4fv(pr.u.uVeil, m.veil ? [...lin(hex(m.veil[0])), m.veil[1]] : [0, 0, 0, 0]);
+	gl.uniform1f(pr.u.uOutFade, scene.outFade ?? 0);
+	gl.uniform3fv(pr.u.uBg, bg);
 	bindTex(pr, 'uS', T.s.tex, 0);
 	bindTex(pr, 'uB', T.b2.tex, 1);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);

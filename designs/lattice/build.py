@@ -8,7 +8,8 @@ every letter outline, and one thread is wound through all of them by a greedy wa
 leaning 18° left or right of vertical (wind.py), so each letter fills with two crossing families of strands.
 The banner is one SVG: the board, the chords as polyline paths that fade in along the winding with a glowing
 needle riding the front, then the two slants brighten in turn (CSS keyframes, no raster), and the role and
-"before" lines under the board in Inter and Instrument Serif. Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
+"before" lines under the board in Inter and Instrument Serif. Each link becomes a stitched label (link_svg).
+Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
 """
 import math
 import os
@@ -17,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
 import wind
-from nptext import text_path, wrap
+from nptext import measure, missing, text_path, wrap
 
 CFG = NP.config()
 NAME = CFG["name"]
@@ -29,14 +30,15 @@ SHIMMER = 9.0  # seconds for the light to swing across both slants and back
 
 INTER = NP.font("Inter", "Inter[opsz,wght].ttf")
 SERIF_I = NP.font("InstrumentSerif", "InstrumentSerif-Italic.ttf")
+MONO = NP.font("GeistMono", "GeistMono[wght].ttf")
 
 THEMES = {
     "dark": dict(dye=["#ffc062", "#ff8a3d", "#ff4f4a", "#ff3f86"], hot="#fff1dc", op=0.30, hi=0.50, lo=0.16,
                  sw=0.8, board=("#141417", "#0a0a0c"), edge="#24262c", rim="#5f4a22", head="#f1d48f",
-                 fg="#e6edf3", muted="#8b949e"),
+                 fg="#e6edf3", muted="#8b949e", pill="#ff7a45", pill_bg="#15161a"),
     "light": dict(dye=["#d97706", "#dc4a12", "#cf1f3a", "#b3135f"], hot="#ffb38a", op=0.40, hi=0.62, lo=0.22,
                   sw=0.8, board=("#fffdf8", "#f6f0e6"), edge="#e8dfd0", rim="#7a6338", head="#c9a55a",
-                  fg="#1f2328", muted="#656d76"),
+                  fg="#1f2328", muted="#656d76", pill="#d4471f", pill_bg="#fffaf3"),
 }
 
 # The role and "before" lines under the board, as in the original README: Inter 500 at 21 px and, right under
@@ -201,11 +203,64 @@ def stage_svg(data, theme):
     return "\n".join(out), n, len(nails)
 
 
+LINK_MAX = 300  # widest a link button may be (px)
+LINK_VAR = {"wght": 520}
+LINK_TRACK = 1.4
+LINK_NAMES = {"github": "GitHub", "linkedin": "LinkedIn", "x": "X", "email": "Email"}
+
+
+def drawable(link, font):
+    """The link's label as the font can draw it: accents it lacks folded away (é -> e), other characters it has
+    no glyph for left out. If nothing is left (say, a label in Japanese), the link's kind or its host."""
+    def keep(s):
+        s = "".join(NP.fold(c) if missing(font, c) else c for c in " ".join(s.split()))
+        return " ".join("".join(c for c in s if not missing(font, c)).split())
+
+    host = link["url"].split("://", 1)[-1].split("/", 1)[0].split("@")[-1]
+    host = host[4:] if host.startswith("www.") else host
+    return keep(link["label"]) or LINK_NAMES.get(link.get("kind")) or keep(host) or "Link"
+
+
+def link_text(label):
+    """The label in capitals at the largest size that fits (12 px, else 10.5 px), else cut short with "…"."""
+    text = label.upper()
+
+    def width(t, s):
+        return math.ceil(measure(MONO, t, s, LINK_TRACK, LINK_VAR) + 30)
+
+    size = 12.0 if width(text, 12.0) <= LINK_MAX else 10.5
+    if width(text, size) > LINK_MAX:
+        cut = text
+        while cut and width(cut.rstrip() + "…", size) > LINK_MAX:
+            cut = cut[:-1]
+        text = cut.rstrip() + "…"
+    return text, size
+
+
+def link_svg(theme, link):
+    """A link as a stitched label, as in the original README: a dashed running stitch around a soft tab, the label
+    in Geist Mono capitals. The tab fills the image's width, so with the README's space between buttons they sit
+    4 px apart, like the original's."""
+    t = THEMES[theme]
+    text, size = link_text(drawable(link, MONO))
+    d, w, _, _ = text_path(MONO, text, size, LINK_TRACK, LINK_VAR)
+    hgt = 34
+    W_ = math.ceil(w + 30)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W_} {hgt}" width="{W_}" height="{hgt}" role="img" '
+            f'aria-label="{NP.esc(link["label"])}">'
+            f'<rect y="2" width="{W_}" height="{hgt - 4}" rx="7" fill="{t["pill_bg"]}"/>'
+            f'<rect x="3" y="5" width="{W_ - 6}" height="{hgt - 10}" rx="4.5" fill="none" stroke="{t["pill"]}" stroke-width="1.1" '
+            f'stroke-dasharray="3.2 2.6" stroke-linecap="round"/>'
+            f'<path transform="translate({(W_ - w) / 2:.1f} {hgt / 2 + 4.3:g})" d="{d}" fill="{t["fg"]}"/></svg>')
+
+
 def main():
     data = wind.run(NAME)
     for theme in THEMES:
         svg, chords, nails = stage_svg(data, theme)
         NP.write(theme, svg)
+        for i, link in enumerate(CFG["links"]):
+            NP.write_link(i, theme, link_svg(theme, link))
     print(f"{NAME}: {' / '.join(data['lines'])} at {data['size']:.0f} px, {chords} chords, {nails} nails")
 
 

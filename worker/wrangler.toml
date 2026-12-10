@@ -13,3 +13,13 @@ USERS = "federicobrancasi"
 DIR = "nameplate"
 # Where / redirects to.
 HOME = "https://github.com/federicobrancasi/nameplate"
+
+# One small object per user remembers which design the current page view shows, so the banner and its link
+# buttons match. SQLite-backed Durable Objects are included in Cloudflare's free plan.
+[[durable_objects.bindings]]
+name = "PICKER"
+class_name = "Picker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Picker"]

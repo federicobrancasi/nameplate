@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import encode  # noqa: E402
 import geometry  # noqa: E402
+import links  # noqa: E402
 import nameplate as NP  # noqa: E402
 import sim  # noqa: E402
 import smoke  # noqa: E402
@@ -247,6 +248,7 @@ def main():
 		NP.write(theme, svg)
 		print(f'wind-tunnel: {theme}: {len(L["dots"])} dots at {L["pitch"]:.2f} px pitch, {lay["total"]} px tall, '
 			  f'{len(svg) / 1024:.0f} KB', flush=True)
+	links.main()  # the link buttons: links.py
 
 
 if __name__ == '__main__':

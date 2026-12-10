@@ -20,7 +20,13 @@ jobs:
       - run: pip install -r requirements.txt && npm install --no-audit --no-fund
       - name: Worker
         run: npm test
-      - name: Build a banner for a name with accents
-        run: node bin/nameplate.mjs build --designs epicycles --out out --name "Zoë Kühn-Ødegaard" --role "Testing *nameplate*."
-      - name: Rotate
-        run: node bin/nameplate.mjs rotate --out out && test -s out/banner-dark.svg && test -s out/banner-light.svg
+      - name: Build a banner and its links for a name with accents
+        run: |
+          node bin/nameplate.mjs build --designs epicycles --out out --name "Zoë Kühn-Ødegaard" --role "Testing *nameplate*." \
+            --links "$(printf 'GitHub | https://github.com/octocat\nMy portfolio and blog | https://example.org\nEmail | mailto:zoe@example.org')"
+          test -s out/epicycles/links/2-light.svg
+      - name: Rotate and snippet
+        run: |
+          node bin/nameplate.mjs rotate --out out && test -s out/banner/dark.svg && test -s out/banner/links/2-dark.svg
+          node bin/nameplate.mjs snippet --out out | tee /tmp/snippet.html
+          grep -q 'href="mailto:zoe@example.org"' /tmp/snippet.html

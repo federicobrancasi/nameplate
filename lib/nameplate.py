@@ -27,13 +27,51 @@ def config():
         data = {"name": "Federico Brancasi",
                 "role": "Research engineer at Microsoft, working on *AI in VS Code*.",
                 "before": "Before that, ML research at CERN and ETH Zürich.",
-                "website": "branca.si", "github": "federicobrancasi"}
+                "website": "branca.si", "github": "federicobrancasi",
+                "links": [{"label": "Repositories", "url": "https://github.com/federicobrancasi?tab=repositories"},
+                          {"label": "LinkedIn", "url": "https://www.linkedin.com/in/federicobrancasi/"},
+                          {"label": "X", "url": "https://x.com/brancasi"},
+                          {"label": "Email", "url": "mailto:federicobrancasi@gmail.com"},
+                          {"label": "branca.si", "url": "https://branca.si"}]}
     data = {k: (v.strip() if isinstance(v, str) else v) for k, v in data.items()}
     if not data.get("name"):
         raise SystemExit("nameplate: the config has no name")
     for k in ("role", "before", "website", "github"):
         data[k] = data.get(k) or ""
+    data["links"] = [dict(l, kind=l.get("kind") or link_kind(l["url"])) for l in (data.get("links") or [])]
     return data
+
+
+def link_kind(url):
+    """What a link points at, so a design can pick an icon: github, linkedin, x, email, website or other."""
+    u = url.lower()
+    if u.startswith("mailto:"):
+        return "email"
+    host = u.split("://", 1)[-1].split("/", 1)[0].split("@")[-1]
+    host = host[4:] if host.startswith("www.") else host
+    if host == "github.com":
+        return "github"
+    if host.endswith("linkedin.com"):
+        return "linkedin"
+    if host in ("x.com", "twitter.com"):
+        return "x"
+    return "website"
+
+
+def links():
+    """The person's links, in order: [{"label", "url", "kind"}]. A design draws one button per link."""
+    return config()["links"]
+
+
+def write_link(i, theme, svg):
+    """Write link button `i` (0-based, in config order) for one theme. Each button is its own small SVG with a
+    fixed width and height in px (at most 300 x 64): the README shows it at that size, one <a> per button."""
+    d = os.path.join(out_dir(), "links")
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, f"{i}-{theme}.svg")
+    with open(path, "w", encoding="utf8") as f:
+        f.write(svg)
+    return path
 
 
 def out_dir():

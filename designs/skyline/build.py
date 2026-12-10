@@ -12,6 +12,7 @@ Steps (intermediates in $NAMEPLATE_CACHE; a step is skipped when its inputs have
   4. flipbook.py       the loop as a flipbook: the first frame, then small WebP patches of only what changes,
                        switched by CSS step-end animations (one big animated WebP plays in slow motion in Safari)
   5. this file         one SVG per theme, under the size limit, with the vector text on top
+  6. this file         one outlined pill button per link and theme (links/<i>-<theme>.svg), as in the original
 """
 import base64
 import datetime as dt
@@ -335,6 +336,62 @@ def banner(theme, runs, cal, images, patches, scale=1.0):
     )
 
 
+# ---------------------------------------------------------------- link buttons
+
+# Outlined pills under the city: a small square in GitHub's green, the label in Geist Mono 500 and a muted
+# north-east arrow. Drawn 72 units tall and shown at half size (36 px), as in the original's README; no side
+# margin, so the README's one space is the whole gap, as in the original.
+CHIP = {
+    "dark": {"frame": "#30363d", "dot": "#39d353", "ink": "#e6edf3", "muted": "#9198a1"},
+    "light": {"frame": "#d1d9e0", "dot": "#2da44e", "ink": "#1f2328", "muted": "#59636e"},
+}
+CHIP_H, CHIP_SIZE, CHIP_MIN = 72, 30, 26
+CHIP_TEXT_MAX = 2 * 300 - 124  # 300 px shown, less the pill's padding, square and arrow
+
+
+def chip_label(label):
+    """(text, size): the label at 30, down to 26 if it is long, then cut with an ellipsis."""
+    var = {"wght": 500}
+    text, dropped = "", False
+    for ch in " ".join(label.split()):
+        sub = ch if not missing(MONO, ch) else "".join(c for c in NP.fold(ch) if not missing(MONO, c))
+        dropped |= not sub
+        text += sub
+    if dropped:
+        text = text.rstrip(" -–—:;,|·/")
+    text = " ".join(text.split()) or "?"
+    w = measure(MONO, text, CHIP_SIZE, 0, var)
+    if w <= CHIP_TEXT_MAX:
+        return text, CHIP_SIZE
+    size = max(CHIP_MIN, CHIP_SIZE * CHIP_TEXT_MAX / w)
+    if measure(MONO, text, size, 0, var) <= CHIP_TEXT_MAX + 0.01:
+        return text, size
+    base = text
+    while measure(MONO, base + "…", size, 0, var) > CHIP_TEXT_MAX and len(base) > 1:
+        base = base[:-1].rstrip()
+    head = base.rsplit(" ", 1)[0].rstrip(",;:-–— ")
+    return (head if " " in base and len(head) >= 0.6 * len(base) else base) + "…", size
+
+
+def chip_svg(theme, label):
+    c = CHIP[theme]
+    text, size = chip_label(label)
+    d, tw, _, _ = text_path(MONO, text, size, 0, {"wght": 500})
+    w = int(28 + 16 + 16 + tw + 18 + 18 + 28)
+    h = CHIP_H
+    ax, ay, s = 28 + 16 + 16 + tw + 18, h / 2 - 8, 16
+    lab = NP.esc(label)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{fmt(w / 2)}" height="{h // 2}" viewBox="0 0 {w} {h}" '
+        f'role="img" aria-label="{lab}"><title>{lab}</title>'
+        f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="{(h - 2) / 2:g}" fill="none" stroke="{c["frame"]}" stroke-width="2"/>'
+        f'<rect x="28" y="{h / 2 - 8:g}" width="16" height="16" rx="3" fill="{c["dot"]}"/>'
+        f'<path fill="{c["ink"]}" transform="translate(60 {h / 2 + 10.5 * size / CHIP_SIZE:.2f})" d="{d}"/>'
+        f'<path d="M{ax:.1f} {ay + s:.1f} L{ax + s:.1f} {ay:.1f} M{ax + 5:.1f} {ay:.1f} H{ax + s:.1f} V{ay + s - 5:.1f}" '
+        f'fill="none" stroke="{c["muted"]}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>\n'
+    )
+
+
 def main():
     t0 = time.time()
     cal = calendar(CFG["github"], CACHE)
@@ -346,6 +403,8 @@ def main():
         images, patches, meta = flipbook(theme, folder, size_of)
         svg = banner(theme, runs, cal, images, patches, meta["scale"])
         NP.write(theme, svg)
+        for i, link in enumerate(CFG["links"]):
+            NP.write_link(i, theme, chip_svg(theme, link["label"]))
         print(f"{theme}: {len(svg) / 1024:.0f} KB (WebP q{meta['q']}, {meta['scale']:g}x, {len(patches)} patches)")
     print(f"@{cal['user']}: {cal['total']:,} contributions, busiest {cal['busiest'] and cal['busiest']['date']}; "
           f"name at {name_size:.0f} px; done in {time.time() - t0:.0f}s")

@@ -19,9 +19,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
 import sheet
-from sheet import (A, BASE_CSS, _noise, anim, arc_d, arrowhead, css_track, ellipse_d, f, fit_notes, fit_phone, glyph,
-                   hex_rgb, ink_extent, layout_word, name_text, pen_tracks, PenTimeline, poly_d, poly_len, prim_points,
-                   stroke_d, stroke_points, svg_doc, text_strokes, title, title_block, webp_uri, word_width)
+from sheet import (A, BASE_CSS, LINK_MAX_W, _noise, anim, arc_d, arrowhead, css_track, ellipse_d, f, fit_notes, fit_phone,
+                   glyph, hex_rgb, ink_extent, layout_word, link_arrow, link_doc, link_label, name_text, pen_tracks,
+                   PenTimeline, poly_d, poly_len, prim_points, stroke_d, stroke_points, svg_doc, text_strokes, title,
+                   title_block, webp_uri, word_width)
 
 # Compass-friendly S: two true circles instead of the ellipses of the other sheets.
 sheet.GLYPHS['S'] = (48, [[A(24, 19.5, 19.5, 19.5, -28, -270), A(24, 59.5, 20.5, 20.5, -90, 150)]])
@@ -488,12 +489,41 @@ def hero(theme, rows, S, acc0, P):
     return svg, dict(name_end=T_NAME, compass_end=C_END, paper_kb=nbytes // 1024)
 
 
+# --------------------------------------------------------------------------------------------
+# Link buttons: lettering cells, the same construction as the name
+# --------------------------------------------------------------------------------------------
+
+def link_cell(theme, label):
+    """A link button: a lettering cell on the same paper, inked frame with centre ticks, pencil guide lines at
+    the cap and base lines, the label in capitals and a red ↗. 46 px tall; the width follows the label."""
+    t = THEMES[theme]
+    p = t['paper']
+    cap0, h = 12.5, 46
+    tl, tw, cap = link_label(label, 16, h / 2, cap0, 2.6, LINK_MAX_W - 66)
+    w = round(tw + 66)
+    x0, y0, x1, y1 = 3, 5, w - 3, h - 5
+    body = (f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="url(#lp)"/>'
+            f'<path d="M{x0} {y0}H{x1}V{y1}H{x0}Z" fill="none" stroke="{t["ink"]}" stroke-width="1.4"/>'
+            f'<path d="M{x0 + 4} {f(h / 2 - cap / 2)}H{x1 - 4}M{x0 + 4} {f(h / 2 + cap / 2)}H{x1 - 4}" '
+            f'stroke="{t["pencil"]}" stroke-width=".6"/>'
+            f'<path d="M{x0 - 3} {h / 2}H{x0 + 5}M{x1 - 5} {h / 2}H{x1 + 3}M{f(w / 2)} {y0 - 5}V{y0 + 5}M{f(w / 2)} '
+            f'{y1 - 5}V{y1 + 5}" stroke="{t["ink2"]}" stroke-width=".8"/>'
+            f'<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{poly_d(tl)}" stroke="{t["ink"]}" '
+            f'stroke-width="{f(1.6 * cap / cap0)}"/><path d="{link_arrow(16 + tw + 12, h / 2)}" stroke="{t["red"]}" '
+            f'stroke-width="1.4"/></g>')
+    defs = (f'<linearGradient id="lp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{p["c0"]}"/>'
+            f'<stop offset="1" stop-color="{p["c1"]}"/></linearGradient>')
+    return link_doc(w, h, defs, body, label)
+
+
 def main():
     rows, S, acc0 = layout()
     P = plate_layout(rows, S)
     for th in THEMES:
         svg, info = hero(th, rows, S, acc0, P)
         NP.write(th, svg)
+        for i, link in enumerate(CFG['links']):
+            NP.write_link(i, th, link_cell(th, link['label']))
         print(f'{th}: {len(svg) // 1024} KB (paper {info["paper_kb"]} KB), compass ends {info["compass_end"]:.2f}s, name ends {info["name_end"]:.2f}s')
     print(f'{CFG["name"]}: rows {[[w for w, *_ in ws] for _, ws in rows]}, scale {S:.3f}, sheet 860x{P["HH"]}')
 

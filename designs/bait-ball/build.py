@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import nameplate as NP
 from typeset import face, line, num, shape
+import links
 
 CFG = NP.config()
 NAME = " ".join(CFG["name"].split())
@@ -320,6 +321,7 @@ def main():
         svg = banner(theme, lay)
         NP.write(theme, svg)
         print(f"{theme}: {W}x{lay['total']} (phone lift {lay['lift']}), {len(svg) / 1024:.0f} KB")
+    links.write_all(CFG["links"], lambda w: face(FONT, wght=w))
     print(f"done in {time.time() - t0:.0f}s")
 
 

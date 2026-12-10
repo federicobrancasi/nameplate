@@ -25,6 +25,14 @@ Your name, plotted on a cyanotype engineering sheet by a flatbed XY plotter. Use
   <img src="showcase/plotter/light.svg" width="100%" alt="Sheet 1 of 1 · Plotter: Your name, plotted on a cyanotype engineering sheet by a flatbed XY plotter.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/plotter/links/0-dark.svg"><img src="showcase/plotter/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/plotter/links/1-dark.svg"><img src="showcase/plotter/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/plotter/links/2-dark.svg"><img src="showcase/plotter/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/plotter/links/3-dark.svg"><img src="showcase/plotter/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/plotter/links/4-dark.svg"><img src="showcase/plotter/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Sheet 1 of 1 · Extruded
 
 Your name, cut from the sheet as a solid part and extruded into depth. Use it as `extruded`.
@@ -33,6 +41,14 @@ Your name, cut from the sheet as a solid part and extruded into depth. Use it as
   <source media="(prefers-color-scheme: dark)" srcset="showcase/extruded/dark.svg">
   <img src="showcase/extruded/light.svg" width="100%" alt="Sheet 1 of 1 · Extruded: Your name, cut from the sheet as a solid part and extruded into depth.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/extruded/links/0-dark.svg"><img src="showcase/extruded/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/extruded/links/1-dark.svg"><img src="showcase/extruded/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/extruded/links/2-dark.svg"><img src="showcase/extruded/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/extruded/links/3-dark.svg"><img src="showcase/extruded/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/extruded/links/4-dark.svg"><img src="showcase/extruded/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Sheet 1 of 1 · Compass
 
@@ -43,6 +59,14 @@ Your name, constructed with rule and compass and inked on a Van Dyke print. Use 
   <img src="showcase/compass/light.svg" width="100%" alt="Sheet 1 of 1 · Compass: Your name, constructed with rule and compass and inked on a Van Dyke print.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/compass/links/0-dark.svg"><img src="showcase/compass/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/compass/links/1-dark.svg"><img src="showcase/compass/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/compass/links/2-dark.svg"><img src="showcase/compass/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/compass/links/3-dark.svg"><img src="showcase/compass/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/compass/links/4-dark.svg"><img src="showcase/compass/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Border Beam · Afterglow
 
 A comet of light laps a dark hero card and lights up the grid, the card and your name as it passes. Use it as `border-beam-afterglow`.
@@ -51,6 +75,14 @@ A comet of light laps a dark hero card and lights up the grid, the card and your
   <source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/dark.svg">
   <img src="showcase/border-beam-afterglow/light.svg" width="100%" alt="Border Beam · Afterglow: A comet of light laps a dark hero card and lights up the grid, the card and your name as it passes.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/links/0-dark.svg"><img src="showcase/border-beam-afterglow/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/links/1-dark.svg"><img src="showcase/border-beam-afterglow/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/links/2-dark.svg"><img src="showcase/border-beam-afterglow/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/links/3-dark.svg"><img src="showcase/border-beam-afterglow/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/links/4-dark.svg"><img src="showcase/border-beam-afterglow/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Border Beam · Converge
 
@@ -61,6 +93,14 @@ Two beams race up the sides of a dark card, collide at the top, and the flash li
   <img src="showcase/border-beam-converge/light.svg" width="100%" alt="Border Beam · Converge: Two beams race up the sides of a dark card, collide at the top, and the flash lights up your name.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-converge/links/0-dark.svg"><img src="showcase/border-beam-converge/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-converge/links/1-dark.svg"><img src="showcase/border-beam-converge/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-converge/links/2-dark.svg"><img src="showcase/border-beam-converge/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-converge/links/3-dark.svg"><img src="showcase/border-beam-converge/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-converge/links/4-dark.svg"><img src="showcase/border-beam-converge/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Riso Zine
 
 Your name pulled off a three-drum risograph: fluorescent pink, blue and yellow ink on uncoated paper, gently drifting in and out of register. Use it as `riso`.
@@ -69,6 +109,14 @@ Your name pulled off a three-drum risograph: fluorescent pink, blue and yellow i
   <source media="(prefers-color-scheme: dark)" srcset="showcase/riso/dark.svg">
   <img src="showcase/riso/light.svg" width="100%" alt="Riso Zine: Your name pulled off a three-drum risograph: fluorescent pink, blue and yellow ink on uncoated paper, gently drifting in and out of register.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/riso/links/0-dark.svg"><img src="showcase/riso/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/riso/links/1-dark.svg"><img src="showcase/riso/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/riso/links/2-dark.svg"><img src="showcase/riso/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/riso/links/3-dark.svg"><img src="showcase/riso/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/riso/links/4-dark.svg"><img src="showcase/riso/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Murmuration
 
@@ -79,6 +127,14 @@ Your name on the horizon at dusk, and fourteen thousand starlings wheeling in th
   <img src="showcase/murmuration/light.svg" width="100%" alt="Murmuration: Your name on the horizon at dusk, and fourteen thousand starlings wheeling in the sky above it.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/murmuration/links/0-dark.svg"><img src="showcase/murmuration/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/murmuration/links/1-dark.svg"><img src="showcase/murmuration/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/murmuration/links/2-dark.svg"><img src="showcase/murmuration/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/murmuration/links/3-dark.svg"><img src="showcase/murmuration/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/murmuration/links/4-dark.svg"><img src="showcase/murmuration/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Skyline
 
 Your real year on GitHub, raised into a city: one lit tower per day. Use it as `skyline`. Needs `github`.
@@ -87,6 +143,14 @@ Your real year on GitHub, raised into a city: one lit tower per day. Use it as `
   <source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/dark.svg">
   <img src="showcase/skyline/light.svg" width="100%" alt="Skyline: Your real year on GitHub, raised into a city: one lit tower per day.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/links/0-dark.svg"><img src="showcase/skyline/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/links/1-dark.svg"><img src="showcase/skyline/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/links/2-dark.svg"><img src="showcase/skyline/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/links/3-dark.svg"><img src="showcase/skyline/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/links/4-dark.svg"><img src="showcase/skyline/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Event Horizon
 
@@ -97,6 +161,14 @@ Your name, edge to edge, under a black hole whose disk never stops turning. Use 
   <img src="showcase/event-horizon/light.svg" width="100%" alt="Event Horizon: Your name, edge to edge, under a black hole whose disk never stops turning.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/event-horizon/links/0-dark.svg"><img src="showcase/event-horizon/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/event-horizon/links/1-dark.svg"><img src="showcase/event-horizon/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/event-horizon/links/2-dark.svg"><img src="showcase/event-horizon/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/event-horizon/links/3-dark.svg"><img src="showcase/event-horizon/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/event-horizon/links/4-dark.svg"><img src="showcase/event-horizon/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Typing…
 
 Someone asks who you are, watches you type, and gets your answer in a friendly chat thread. Use it as `typing`.
@@ -105,6 +177,14 @@ Someone asks who you are, watches you type, and gets your answer in a friendly c
   <source media="(prefers-color-scheme: dark)" srcset="showcase/typing/dark.svg">
   <img src="showcase/typing/light.svg" width="100%" alt="Typing…: Someone asks who you are, watches you type, and gets your answer in a friendly chat thread.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/typing/links/0-dark.svg"><img src="showcase/typing/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/typing/links/1-dark.svg"><img src="showcase/typing/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/typing/links/2-dark.svg"><img src="showcase/typing/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/typing/links/3-dark.svg"><img src="showcase/typing/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/typing/links/4-dark.svg"><img src="showcase/typing/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Ink Bloom
 
@@ -115,6 +195,14 @@ Your name, set once, while drops of indigo ink bloom slowly in the water behind 
   <img src="showcase/ink-bloom/light.svg" width="100%" alt="Ink Bloom: Your name, set once, while drops of indigo ink bloom slowly in the water behind it.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/ink-bloom/links/0-dark.svg"><img src="showcase/ink-bloom/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/ink-bloom/links/1-dark.svg"><img src="showcase/ink-bloom/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/ink-bloom/links/2-dark.svg"><img src="showcase/ink-bloom/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/ink-bloom/links/3-dark.svg"><img src="showcase/ink-bloom/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/ink-bloom/links/4-dark.svg"><img src="showcase/ink-bloom/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Bait Ball
 
 Nine thousand sardines milling in the light above your name. Use it as `bait-ball`.
@@ -123,6 +211,14 @@ Nine thousand sardines milling in the light above your name. Use it as `bait-bal
   <source media="(prefers-color-scheme: dark)" srcset="showcase/bait-ball/dark.svg">
   <img src="showcase/bait-ball/light.svg" width="100%" alt="Bait Ball: Nine thousand sardines milling in the light above your name.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/bait-ball/links/0-dark.svg"><img src="showcase/bait-ball/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/bait-ball/links/1-dark.svg"><img src="showcase/bait-ball/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/bait-ball/links/2-dark.svg"><img src="showcase/bait-ball/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/bait-ball/links/3-dark.svg"><img src="showcase/bait-ball/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/bait-ball/links/4-dark.svg"><img src="showcase/bait-ball/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Wind Tunnel
 
@@ -133,6 +229,14 @@ Your name in dots is the model in a wind tunnel: smoke parts around every dot an
   <img src="showcase/wind-tunnel/light.svg" width="100%" alt="Wind Tunnel: Your name in dots is the model in a wind tunnel: smoke parts around every dot and one red dye line streams off the full stop.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wind-tunnel/links/0-dark.svg"><img src="showcase/wind-tunnel/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wind-tunnel/links/1-dark.svg"><img src="showcase/wind-tunnel/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wind-tunnel/links/2-dark.svg"><img src="showcase/wind-tunnel/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wind-tunnel/links/3-dark.svg"><img src="showcase/wind-tunnel/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wind-tunnel/links/4-dark.svg"><img src="showcase/wind-tunnel/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Customer Copy
 
 A thermal printer prints your receipt in one go, ending with your name under the tear bar. Use it as `receipt`.
@@ -141,6 +245,14 @@ A thermal printer prints your receipt in one go, ending with your name under the
   <source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/dark.svg">
   <img src="showcase/receipt/light.svg" width="100%" alt="Customer Copy: A thermal printer prints your receipt in one go, ending with your name under the tear bar.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/links/0-dark.svg"><img src="showcase/receipt/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/links/1-dark.svg"><img src="showcase/receipt/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/links/2-dark.svg"><img src="showcase/receipt/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/links/3-dark.svg"><img src="showcase/receipt/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/links/4-dark.svg"><img src="showcase/receipt/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Chrome
 
@@ -151,6 +263,14 @@ Your name in liquid chrome, Y2K style, inside a chrome ring with sparkles and bu
   <img src="showcase/chrome/light.svg" width="100%" alt="Chrome: Your name in liquid chrome, Y2K style, inside a chrome ring with sparkles and bubbles.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chrome/links/0-dark.svg"><img src="showcase/chrome/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chrome/links/1-dark.svg"><img src="showcase/chrome/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chrome/links/2-dark.svg"><img src="showcase/chrome/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chrome/links/3-dark.svg"><img src="showcase/chrome/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chrome/links/4-dark.svg"><img src="showcase/chrome/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### One Thread
 
 Your name in capitals, wound in a single continuous thread around nails. Use it as `one-thread`.
@@ -159,6 +279,14 @@ Your name in capitals, wound in a single continuous thread around nails. Use it 
   <source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/dark.svg">
   <img src="showcase/one-thread/light.svg" width="100%" alt="One Thread: Your name in capitals, wound in a single continuous thread around nails.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/links/0-dark.svg"><img src="showcase/one-thread/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/links/1-dark.svg"><img src="showcase/one-thread/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/links/2-dark.svg"><img src="showcase/one-thread/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/links/3-dark.svg"><img src="showcase/one-thread/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/links/4-dark.svg"><img src="showcase/one-thread/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### One Thread · Lattice
 
@@ -169,6 +297,14 @@ Your name, wound in one thread as a lattice of crossing strands. Use it as `latt
   <img src="showcase/lattice/light.svg" width="100%" alt="One Thread · Lattice: Your name, wound in one thread as a lattice of crossing strands.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/lattice/links/0-dark.svg"><img src="showcase/lattice/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/lattice/links/1-dark.svg"><img src="showcase/lattice/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/lattice/links/2-dark.svg"><img src="showcase/lattice/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/lattice/links/3-dark.svg"><img src="showcase/lattice/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/lattice/links/4-dark.svg"><img src="showcase/lattice/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Glyphs
 
 Your name carved in text characters, in front of a dotted wall, while a warm light circles it and every letter throws a real shadow. Use it as `glyphs`.
@@ -177,6 +313,14 @@ Your name carved in text characters, in front of a dotted wall, while a warm lig
   <source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/dark.svg">
   <img src="showcase/glyphs/light.svg" width="100%" alt="Glyphs: Your name carved in text characters, in front of a dotted wall, while a warm light circles it and every letter throws a real shadow.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/links/0-dark.svg"><img src="showcase/glyphs/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/links/1-dark.svg"><img src="showcase/glyphs/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/links/2-dark.svg"><img src="showcase/glyphs/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/links/3-dark.svg"><img src="showcase/glyphs/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/links/4-dark.svg"><img src="showcase/glyphs/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 ### Liquid Light
 
@@ -187,6 +331,14 @@ A drop of liquid glass drifts over an aurora and bends your name. Use it as `liq
   <img src="showcase/liquid-light/light.svg" width="100%" alt="Liquid Light: A drop of liquid glass drifts over an aurora and bends your name.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/liquid-light/links/0-dark.svg"><img src="showcase/liquid-light/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/liquid-light/links/1-dark.svg"><img src="showcase/liquid-light/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/liquid-light/links/2-dark.svg"><img src="showcase/liquid-light/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/liquid-light/links/3-dark.svg"><img src="showcase/liquid-light/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/liquid-light/links/4-dark.svg"><img src="showcase/liquid-light/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Powers of Ten
 
 Your name, drawn by a chain of turning circles and filmed from inside the pen. Use it as `powers-of-ten`.
@@ -196,6 +348,14 @@ Your name, drawn by a chain of turning circles and filmed from inside the pen. U
   <img src="showcase/powers-of-ten/light.svg" width="100%" alt="Powers of Ten: Your name, drawn by a chain of turning circles and filmed from inside the pen.">
 </picture>
 
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/powers-of-ten/links/0-dark.svg"><img src="showcase/powers-of-ten/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/powers-of-ten/links/1-dark.svg"><img src="showcase/powers-of-ten/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/powers-of-ten/links/2-dark.svg"><img src="showcase/powers-of-ten/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/powers-of-ten/links/3-dark.svg"><img src="showcase/powers-of-ten/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/powers-of-ten/links/4-dark.svg"><img src="showcase/powers-of-ten/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
 ### Epicycles
 
 Your name, written in script by a chain of 200 turning circles. Use it as `epicycles`.
@@ -204,6 +364,14 @@ Your name, written in script by a chain of 200 turning circles. Use it as `epicy
   <source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/dark.svg">
   <img src="showcase/epicycles/light.svg" width="100%" alt="Epicycles: Your name, written in script by a chain of 200 turning circles.">
 </picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/links/0-dark.svg"><img src="showcase/epicycles/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/links/1-dark.svg"><img src="showcase/epicycles/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/links/2-dark.svg"><img src="showcase/epicycles/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/links/3-dark.svg"><img src="showcase/epicycles/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/links/4-dark.svg"><img src="showcase/epicycles/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
 
 <!-- showcase:end -->
 
@@ -230,24 +398,30 @@ jobs:
         with:
           name: Ada Lovelace
           role: Mathematician, writing the *first program*.
+          links: |
+            GitHub | https://github.com/ada
+            Website | https://adalovelace.org
+            Email | mailto:ada@example.org
           designs: epicycles, lattice, murmuration   # or: all
           rotate: true
 ```
 
-It writes every banner to `nameplate/<design>/dark.svg` and `light.svg`. With `rotate: true`, it also copies one at random to `nameplate/banner-dark.svg` and `banner-light.svg`.
+It writes every banner to `nameplate/<design>/dark.svg` and `light.svg`. Each design also draws a button in its own style for each of your links, in `nameplate/<design>/links/`. With `rotate: true`, it copies one design at random, banner and buttons, to `nameplate/banner/`.
 
-**2. Show it in your README:**
+**2. Show it in your README.** The workflow writes the markup for you in `nameplate/SNIPPET.md`: copy it into your `README.md`. It looks like this:
 
 ```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="nameplate/banner-dark.svg">
-  <img src="nameplate/banner-light.svg" width="100%" alt="Ada Lovelace">
-</picture>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="nameplate/banner/dark.svg"><img src="nameplate/banner/light.svg" alt="Ada Lovelace. Mathematician, writing the first program" width="100%"></picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ada"><picture><source media="(prefers-color-scheme: dark)" srcset="nameplate/banner/links/0-dark.svg"><img src="nameplate/banner/links/0-light.svg" alt="GitHub"></picture></a>
+  …
+</p>
 ```
 
-To always show one design, point at its own files instead, for example `nameplate/epicycles/dark.svg` and `light.svg`.
-
-Links can't live inside an image, so put yours on a line under the banner.
+A link can't live inside an image, so each button is its own image wrapped in its own link. To always show one design, set `rotate: false`: `SNIPPET.md` then points at that design's own files.
 
 ### Inputs
 
@@ -256,25 +430,27 @@ Links can't live inside an image, so put yours on a line under the banner.
 | `name` | required | Your name. |
 | `role` | optional | One line about what you do. Wrap words in `*asterisks*` to emphasise them. |
 | `before` | optional | A second, quieter line, for example `Before that, research at CERN.` |
+| `links` | optional | Your links, one per line as `Label \| URL` (up to 8). Every design draws a matching button for each. |
 | `website` | optional | Your website, without `https://`. Shown by the designs that print it, like the receipt. |
 | `github` | defaults to the repo owner | Used by the designs that draw your contributions (Skyline). |
 | `designs` | `all` | Comma-separated design names, as shown under each design above. |
+| `rotate` | `false` | Copy one random design, banner and buttons, to `nameplate/banner/`. |
+| `worker` | optional | The address of your Worker (see below), so `SNIPPET.md` uses it. |
 | `out` | `nameplate` | Folder to write the banners to. |
 | `jobs` | `2` | How many designs to build at the same time. |
-| `rotate` | `false` | Copy one random banner to `banner-dark.svg` and `banner-light.svg`. |
 | `commit` | `true` | Commit and push the banners. |
 
-The first run builds every design you picked, which takes a few minutes: some designs simulate thousands of birds, or a whole fluid. After that, a run only rebuilds what changed.
+The first run builds every design you picked. With `designs: all` that takes about an hour on GitHub's free runners: some designs simulate thousands of birds, or a whole fluid. After that, a run only rebuilds what changed.
 
 ## A new banner on every visit
 
-GitHub caches README images, so to show a different banner on every page view, a small server has to pick one at random each time. [`worker/`](worker/) is that server: a Cloudflare Worker that fits the free plan.
+GitHub caches README images, so to show a different design on every page view, a small server has to pick one each time. [`worker/`](worker/) is that server: a Cloudflare Worker that fits the free plan. It serves the banner and the link buttons, and makes sure a page view's buttons come from the same design as its banner: requests within two seconds of each other count as one page view.
 
 1. In [`worker/wrangler.toml`](worker/wrangler.toml), set `USERS` to your GitHub username. Then either point `routes` at your own domain (its DNS must be on Cloudflare), or remove `routes` and set `workers_dev = true`.
 2. Run `cd worker && npx wrangler deploy`.
-3. In your README, use `https://<your-domain-or-workers.dev-host>/<you>/dark.svg` and `…/light.svg`. This repository's own Worker serves `https://nameplate.branca.si/federicobrancasi/dark.svg`.
+3. Set the workflow's `worker` input to the Worker's address (for example `https://nameplate.example.com`), run it, and copy `nameplate/SNIPPET.md` into your README. `rotate` isn't needed.
 
-It reads `nameplate/index.json` from your profile repository, so keep the workflow above running (`rotate` isn't needed). Add `?only=epicycles,lattice` to the URLs to pick among some designs only.
+The Worker reads `nameplate/index.json` from your profile repository, so keep the workflow running. Add `?only=epicycles,lattice` to every URL to pick among some designs only. This repository's own Worker serves `https://nameplate.branca.si/federicobrancasi/dark.svg`.
 
 ## Build locally
 
@@ -282,8 +458,9 @@ It reads `nameplate/index.json` from your profile repository, so keep the workfl
 pip install -r requirements.txt
 npm install
 node bin/nameplate.mjs list
-node bin/nameplate.mjs build --name "Ada Lovelace" --role "Mathematician" --designs epicycles --out out
+node bin/nameplate.mjs build --name "Ada Lovelace" --role "Mathematician" --link "GitHub=https://github.com/ada" --designs epicycles --out out
 node tools/check.mjs --out out          # screenshots, as a README shows them
+node bin/nameplate.mjs snippet --out out --design epicycles   # the README markup
 ```
 
 You need Python 3.9 or newer, Node 20 or newer, and Google Chrome (some designs render in it).
@@ -293,8 +470,8 @@ You need Python 3.9 or newer, Node 20 or newer, and Google Chrome (some designs 
 Each design is a folder in [`designs/`](designs/). It holds a `design.json` (its name, tagline and build command) and the code that builds it.
 
 The runner calls the build command with two environment variables:
-- `NAMEPLATE_CONFIG`: a JSON file with `name`, `role`, `before`, `website` and `github`.
-- `NAMEPLATE_OUT`: where to write `dark.svg` and `light.svg`.
+- `NAMEPLATE_CONFIG`: a JSON file with `name`, `role`, `before`, `website`, `github` and `links`.
+- `NAMEPLATE_OUT`: where to write `dark.svg` and `light.svg`, and one button per link in `links/<n>-dark.svg` and `links/<n>-light.svg` (a fixed size, at most 300 × 64 px).
 
 Shared helpers live in [`lib/`](lib/): reading the config, text as SVG paths, and Hershey single-stroke fonts. For a small, complete example, see [`designs/epicycles`](designs/epicycles).
 

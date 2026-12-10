@@ -8,8 +8,9 @@ a dotted wall while a warm light orbits it (lumen.py, engine.py). Every frame is
 JetBrains Mono glyphs (each cell takes the glyph whose shape best fits the shading under it) and
 coloured in bands by distance to the light. The banner is one SVG: 192 frames, each a <g> of <text>
 layers plus a tiny WebP light map that dims the wall's dots, shown one at a time by a single step-end
-CSS animation, then the role and "before" lines in the same monospace voice. Needs numpy, scipy,
-Pillow, fontTools and uharfbuzz; about a minute on 16 cores.
+CSS animation, then the role and "before" lines in the same monospace voice; each link becomes a
+"[ label ]" button in that voice too (link_svg). Needs numpy, scipy, Pillow, fontTools and uharfbuzz;
+about a minute on 16 cores.
 """
 import base64
 import hashlib
@@ -25,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine as E
 import lumen as S
 import nameplate as NP
-from nptext import rich_lines
+from nptext import measure, missing, rich_lines, text_path
 from svgfont import font_face
 
 NB = '\u00a0'
@@ -41,7 +42,7 @@ THEMES = {
         halo=[(0, '#ffb27a', 0.24), (0.35, '#ff8a7a', 0.10), (0.7, '#9a74ee', 0.035), (1, '#5a5fd8', 0)], halo_r=600,
         vignette=[(0, 0.0), (0.4, 0.03), (0.75, 0.14), (1, 0.24)], vig_r=1500,
         star=('#fffaf0', '#ffc38a'),
-        ink='#e8e4f2', dim='#8f8cab', accent='#ffab80',
+        ink='#e8e4f2', dim='#8f8cab', accent='#ffab80', bracket='#9070f2',
     ),
     'light': dict(
         bg='#ffffff', bg_rgb=(255, 255, 255),
@@ -50,7 +51,7 @@ THEMES = {
         halo=[(0, '#ffb070', 0.22), (0.4, '#ffa08a', 0.08), (1, '#ffffff', 0)], halo_r=600,
         vignette=[(0, 0.0), (1, 0.0)], vig_r=1500,
         star=('#ff7a00', '#ffb060'),
-        ink='#1d1b3f', dim='#6a6790', accent='#e2453f',
+        ink='#1d1b3f', dim='#6a6790', accent='#e2453f', bracket='#7531ab',
     ),
 }
 
@@ -212,6 +213,57 @@ def caption_block(theme, desk):
     return ''.join(out), last + bottom
 
 
+# ---- link buttons: "[ label ]" in the caption's monospace voice -------------------------------
+
+LINK_MAX = 300  # widest a link button may be (px)
+LINK_H = 24
+LINK_NAMES = {'github': 'GitHub', 'linkedin': 'LinkedIn', 'x': 'X', 'email': 'Email'}
+
+
+def drawable(link, font):
+    """The link's label as the font can draw it: accents it lacks folded away (é -> e), other characters it has
+    no glyph for left out. If nothing is left (say, a label in Japanese), the link's kind or its host."""
+    def keep(s):
+        s = ''.join(NP.fold(c) if missing(font, c) else c for c in ' '.join(s.split()))
+        return ' '.join(''.join(c for c in s if not missing(font, c)).split())
+
+    host = link['url'].split('://', 1)[-1].split('/', 1)[0].split('@')[-1]
+    host = host[4:] if host.startswith('www.') else host
+    return keep(link['label']) or LINK_NAMES.get(link.get('kind')) or keep(host) or 'Link'
+
+
+def link_svg(theme, link):
+    """A link as in the original README: "[ label ]", the label in JetBrains Mono 700 between brackets in 500,
+    15 px on a 24 px tall button (outlined, so no font is needed). A long label drops to 13.5 px, then ends
+    in "…", so the button stays within LINK_MAX."""
+    P = THEMES[theme]
+    bold, reg = {'wght': 700}, {'wght': MONO_WGHT}
+
+    def width(t, s):
+        return round(measure(S.MONO, t, s, 0, bold) + 4 * 0.6 * s + 3)
+
+    text, size = drawable(link, S.MONO), 15.0
+    if width(text, size) > LINK_MAX:
+        size = 13.5
+    if width(text, size) > LINK_MAX:
+        cut = text
+        while cut and width(cut.rstrip() + '…', size) > LINK_MAX:
+            cut = cut[:-1]
+        text = cut.rstrip() + '…'
+    cw = 0.6 * size
+    d, w, _, _ = text_path(S.MONO, text, size, 0, bold)
+    lb = text_path(S.MONO, '[', size, 0, reg)[0]
+    rb = text_path(S.MONO, ']', size, 0, reg)[0]
+    W_ = width(text, size)
+    base = LINK_H / 2 + size * 0.36
+    x = 1.5 + 2 * cw
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W_} {LINK_H}" width="{W_}" height="{LINK_H}" '
+            f'role="img" aria-label="{NP.esc(link["label"])}"><g fill="{P["bracket"]}">'
+            f'<path transform="translate(1.5 {base:.2f})" d="{lb}"/>'
+            f'<path transform="translate({x + w + cw:.2f} {base:.2f})" d="{rb}"/></g>'
+            f'<path transform="translate({x:.2f} {base:.2f})" d="{d}" fill="{P["ink"]}"/></svg>')
+
+
 def build(theme, lay, data, mt, still, step=1):
     """The banner for one theme, with every `step`-th frame (1: all 192)."""
     P = THEMES[theme]
@@ -326,6 +378,8 @@ def main():
         if step > 1:
             print(f'  {theme}: kept one frame in {step}, to stay under 3 MB')
         NP.write(theme, svg)
+        for i, link in enumerate(CFG['links']):
+            NP.write_link(i, theme, link_svg(theme, link))
 
 
 if __name__ == '__main__':

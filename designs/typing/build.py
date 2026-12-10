@@ -11,7 +11,8 @@ How it works on GitHub
   look, so screenshots show it all.
 - The chat comes from the config: "Hi! I'm <first name> 👋", then the role and the "before" line as
   their own bubbles (each left out when empty). It ends with your reply "Right here, say hi anytime 😊";
-  the links line sits under the banner.
+  your links follow as quick-reply chips, one small SVG each (links/<i>-<theme>.svg), that pop in on the
+  same clock (GitHub loads every README image at once).
 - Text is drawn as glyph outlines (Inter, OFL) and emoji are Fluent Emoji (MIT): nothing loads late.
 """
 import math
@@ -513,6 +514,83 @@ def hero(theme):
     return doc
 
 
+# ---------------------------------------------------------------- link chips
+
+# Quick-reply chips under the chat, one per link: an icon and the label in a pale blue pill. They pop in
+# right after your last reply ("say hi anytime"), on the chat's page-load clock (GitHub loads every README
+# image at once), one after another.
+CHIP = {
+    'light': {'fill': '#eef4ff', 'stroke': '#d3e2ff', 'text': '#0b63d6'},
+    'dark': {'fill': '#13233b', 'stroke': '#1e3658', 'text': '#7cb6ff'},
+}
+CHIP_ICONS = {'github': 'repo', 'linkedin': 'linkedin', 'x': 'x', 'email': 'mail', 'website': 'globe'}
+CHIP_T, CHIP_STEP = 5.80, 0.08   # the first chip lands 0.4 s after the last reply (T['a2']), the rest 0.08 s apart
+CHIP_H, CHIP_SIZE, CHIP_MIN = 40, 15, 13
+CHIP_M = 4                       # side margin: with the README's space between them, chips sit 12 px apart
+CHIP_TEXT_MAX = 300 - 2 * CHIP_M - 14 - 18 - 8 - 16
+CHIP_CSS = (spring_keyframes('popa', 0.8, 0.2, 0)
+            + '@media (prefers-reduced-motion:reduce){*{animation:none!important}}')
+
+
+def chip_icon(name, x, y, col, bg):
+    """18 px icons, top-left at (x, y)."""
+    sw = 'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"'
+    if name == 'repo':
+        return (f'<g transform="translate({f2(x)} {f2(y)})" stroke="{col}" {sw}><path d="M4 3.5h9.5a1 1 0 0 1 1 1V13H5.2A1.7 1.7 0 0 0 3.5 14.7V4.2a.7.7 0 0 1 .5-.7z"/>'
+                f'<path d="M3.5 14.7A1.7 1.7 0 0 0 5.2 16.4H14.5V13"/><path d="M7 3.5v5l1.6-1.1L10.2 8.5v-5"/></g>')
+    if name == 'linkedin':
+        return (f'<g transform="translate({f2(x)} {f2(y)})"><rect x="1.5" y="1.5" width="15" height="15" rx="3.2" fill="{col}"/>'
+                f'<circle cx="5.6" cy="5.4" r="1.25" fill="{bg}"/><path d="M5.6 8v5.2M8.6 13.2V8M8.6 10.4c0-1.5 1-2.5 2.2-2.5s2 .8 2 2.4v2.9" '
+                f'stroke="{bg}" stroke-width="1.7" stroke-linecap="round" fill="none"/></g>')
+    if name == 'x':
+        return (f'<g transform="translate({f2(x)} {f2(y)})"><path d="M3 2.5h3.9l8.6 13H11.6z" fill="{col}"/>'
+                f'<path d="M14.8 2.6 9.9 8.2M8.1 9.9 3.3 15.4" stroke="{col}" stroke-width="1.7" stroke-linecap="round"/></g>')
+    if name == 'mail':
+        return (f'<g transform="translate({f2(x)} {f2(y)})" stroke="{col}" {sw}><rect x="1.8" y="3.6" width="14.4" height="11" rx="2.4"/>'
+                f'<path d="m2.6 4.8 6.4 5 6.4-5"/></g>')
+    return (f'<g transform="translate({f2(x)} {f2(y)})" stroke="{col}" {sw}><circle cx="9" cy="9" r="7.2"/>'
+            f'<path d="M1.8 9h14.4M9 1.8c2 2 2.9 4.4 2.9 7.2S11 14.2 9 16.2M9 1.8C7 3.8 6.1 6.2 6.1 9s.9 5.2 2.9 7.2"/></g>')
+
+
+def chip_label(label, kind):
+    """(text, size). An X link labelled just "X" is the logo alone, as in the original. Long labels shrink
+    from 15 to 13 px, then are cut with an ellipsis."""
+    text = drawable(label)
+    kept = ''.join(ch for ch in text if not nptext.missing(INTER, ch))
+    if kept != text:
+        kept = kept.rstrip(' -–—:;,|·/')
+    text = ' '.join(kept.split()) or '?'
+    if kind == 'x' and text.lower() == 'x':
+        return '', CHIP_SIZE
+    F = FACE['m']
+    w = F.width(text, CHIP_SIZE)
+    if w <= CHIP_TEXT_MAX:
+        return text, CHIP_SIZE
+    size = max(CHIP_MIN, CHIP_SIZE * CHIP_TEXT_MAX / w)
+    if F.width(text, size) <= CHIP_TEXT_MAX + 0.01:
+        return text, size
+    base = text
+    while F.width(base + '…', size) > CHIP_TEXT_MAX and len(base) > 1:
+        base = base[:-1].rstrip()
+    head = base.rsplit(' ', 1)[0].rstrip(',;:-–— ')
+    return (head if ' ' in base and len(head) >= 0.6 * len(base) else base) + '…', size
+
+
+def chip(theme, i, link):
+    text, size = chip_label(link['label'], link['kind'])
+    cw = math.ceil(14 + 18 + 8 + FACE['m'].width(text, size) + 16) if text else 56
+    doc = Doc(theme, link['label'], cw + 2 * CHIP_M, CHIP_H + 8)
+    doc.css.append(CHIP_CSS)
+    c = CHIP[theme]
+    x, y = CHIP_M, 4
+    inner = (f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{cw - 1}" height="{CHIP_H - 1}" rx="{CHIP_H / 2 - 0.5}" '
+             f'fill="{c["fill"]}" stroke="{c["stroke"]}"/>'
+             + chip_icon(CHIP_ICONS.get(link['kind'], 'globe'), x + (14 if text else (cw - 18) / 2), y + 11, c['text'], c['fill'])
+             + (doc.text(x + 40, y + CHIP_H / 2 + size * 0.36, text, 'm', size, c['text']) if text else ''))
+    doc.body.append(animated('popa', CHIP_T + CHIP_STEP * i, x + cw / 2, y + CHIP_H / 2, inner))
+    return doc
+
+
 # ---------------------------------------------------------------- banner
 
 
@@ -520,6 +598,8 @@ def main():
     for theme in THEMES:
         doc = hero(theme)
         NP.write(theme, doc.render())
+        for i, link in enumerate(CFG['links']):
+            NP.write_link(i, theme, chip(theme, i, link).render())
     print(f'{NAME}: {len(A1)} answer bubbles, {doc.height} px tall, name at {NAME_SIZE:.1f} px')
 
 

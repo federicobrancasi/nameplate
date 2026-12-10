@@ -18,6 +18,16 @@ inputs:
   website:
     description: Your website without https://, used by designs that print it (e.g. the receipt). Optional.
     default: ""
+  links:
+    description: |
+      Your links, one per line as "Label | URL". Every design draws a matching button for each one.
+      Example:
+        GitHub | https://github.com/you
+        Email | mailto:you@example.org
+    default: ""
+  worker:
+    description: Address of your nameplate Worker (e.g. https://nameplate.example.com), for a new banner on every visit. Used in SNIPPET.md.
+    default: ""
   github:
     description: GitHub username, used by designs that draw your contributions (Skyline).
     default: ${{ github.repository_owner }}
@@ -31,7 +41,7 @@ inputs:
     description: How many designs to build at the same time.
     default: "2"
   rotate:
-    description: Also copy one random banner to <out>/banner-dark.svg and banner-light.svg (run the workflow on a schedule for a new one every hour).
+    description: Also copy one random banner and its link buttons to <out>/banner/ (run the workflow on a schedule for a new one every hour).
     default: "false"
   commit:
     description: Commit and push the banners.
@@ -67,12 +77,13 @@ runs:
         NP_BEFORE: ${{ inputs.before }}
         NP_WEBSITE: ${{ inputs.website }}
         NP_GITHUB: ${{ inputs.github }}
+        NP_LINKS: ${{ inputs.links }}
         NP_DESIGNS: ${{ inputs.designs }}
         NP_OUT: ${{ inputs.out }}
         NP_JOBS: ${{ inputs.jobs }}
       run: |
         node "$GITHUB_ACTION_PATH/bin/nameplate.mjs" build \
-          --name "$NP_NAME" --role "$NP_ROLE" --before "$NP_BEFORE" --website "$NP_WEBSITE" --github "$NP_GITHUB" \
+          --name "$NP_NAME" --role "$NP_ROLE" --before "$NP_BEFORE" --website "$NP_WEBSITE" --github "$NP_GITHUB" --links "$NP_LINKS" \
           --designs "$(echo "$NP_DESIGNS" | tr -d ' ')" --out "$GITHUB_WORKSPACE/$NP_OUT" --jobs "$NP_JOBS"
     - name: Pick a banner
       id: rotate
@@ -83,6 +94,20 @@ runs:
       run: |
         node "$GITHUB_ACTION_PATH/bin/nameplate.mjs" rotate --out "$GITHUB_WORKSPACE/$NP_OUT" | tee /tmp/nameplate-rotate.txt
         echo "banner=$(sed -n 's/.*(\(.*\))$/\1/p' /tmp/nameplate-rotate.txt)" >> "$GITHUB_OUTPUT"
+    - name: Write SNIPPET.md
+      shell: bash
+      env:
+        NP_OUT: ${{ inputs.out }}
+        NP_WORKER: ${{ inputs.worker }}
+        NP_ROTATE: ${{ inputs.rotate }}
+        NP_USER: ${{ github.repository_owner }}
+      run: |
+        cd "$GITHUB_WORKSPACE"
+        if [ -n "$NP_WORKER" ]; then mode=(--worker "$NP_WORKER" --user "$NP_USER")
+        elif [ "$NP_ROTATE" = "true" ]; then mode=()
+        else mode=(--design "$(node -e "console.log(require('./$NP_OUT/index.json').banners[0].design)")")
+        fi
+        { echo "Paste this into your README.md:"; echo; echo '```html'; node "$GITHUB_ACTION_PATH/bin/nameplate.mjs" snippet --out "$NP_OUT" "${mode[@]}"; echo '```'; } > "$NP_OUT/SNIPPET.md"
     - name: Commit
       if: inputs.commit == 'true'
       shell: bash

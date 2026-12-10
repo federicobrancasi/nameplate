@@ -15,10 +15,10 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
-from sheet import (BASE_CSS, _noise, angle_dim, anim, arrowhead, ellipse_d, f, fit_notes, fit_phone, glyph, hex_rgb,
-                   ink_extent, layout_word, name_rows, num, pen_tracks, PenTimeline, bisector, detail_scale, pick_arc,
-                   pick_vertex, poly_d, poly_len, scale_label, stroke_d, stroke_points, svg_doc, text_strokes, title,
-                   title_block, webp_uri, word_width)
+from sheet import (BASE_CSS, LINK_MAX_W, _noise, angle_dim, anim, arrowhead, ellipse_d, f, fit_notes, fit_phone, glyph,
+                   hex_rgb, ink_extent, layout_word, link_arrow, link_doc, link_label, name_rows, num, pen_tracks,
+                   PenTimeline, bisector, detail_scale, pick_arc, pick_vertex, poly_d, poly_len, scale_label, stroke_d,
+                   stroke_points, svg_doc, text_strokes, title, title_block, webp_uri, word_width)
 
 CFG = NP.config()
 
@@ -397,12 +397,42 @@ def hero(theme, rows_at, S, notes, phone, pcap, HH):
     return svg, dict(name_end=T_NAME, park=T_PARK, paper_kb=nbytes // 1024)
 
 
+# --------------------------------------------------------------------------------------------
+# Link buttons
+# --------------------------------------------------------------------------------------------
+
+def link_tag(theme, label):
+    """A link button: a hang tag cut from the same paper (eyelet, inner border, the label in capitals, ↗).
+    Static, so the links read at once. 48 px tall; the width follows the label."""
+    t = THEMES[theme]
+    p = t['paper']
+    cap0, h, ch = 12.5, 48, 11
+    tl, tw, cap = link_label(label, 38, h / 2, cap0, 2.5, LINK_MAX_W - 84)
+    w = round(tw + 84)
+    y0, y1 = 4, h - 4
+    shape = f'M{ch + 3} {y0}H{w - 4}V{y1}H{ch + 3}L3 {y1 - ch}V{y0 + ch}Z'
+    hole = '#0d1117' if theme == 'dark' else '#ffffff'
+    body = (f'<path d="{shape}" fill="url(#tp)"/>'
+            f'<path d="{shape}" fill="none" stroke="{t["ink"]}" stroke-width="1.5" stroke-linejoin="round"/>'
+            f'<path d="M{ch + 8} {y0 + 4}H{w - 8}V{y1 - 4}H{ch + 8}" fill="none" stroke="{t["con"]}" stroke-width=".7"/>'
+            f'<circle cx="20" cy="{h / 2}" r="6.4" fill="none" stroke="{t["ink2"]}" stroke-width="1"/>'
+            f'<circle cx="20" cy="{h / 2}" r="3.4" fill="{hole}" stroke="{t["ink"]}" stroke-width="1.1"/>'
+            f'<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{poly_d(tl)}" stroke="{t["ink"]}" '
+            f'stroke-width="{f(1.6 * cap / cap0)}"/><path d="{link_arrow(38 + tw + 12, h / 2)}" stroke="{t["ink2"]}" '
+            f'stroke-width="1.3"/></g>')
+    defs = (f'<linearGradient id="tp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{p["c0"]}"/>'
+            f'<stop offset="1" stop-color="{p["c1"]}"/></linearGradient>')
+    return link_doc(w, h, defs, body, label)
+
+
 def main():
     rows_at, S = name_layout()
     notes, phone, pcap, HH = notes_layout()
     for th in THEMES:
         svg, info = hero(th, rows_at, S, notes, phone, pcap, HH)
         NP.write(th, svg)
+        for i, link in enumerate(CFG['links']):
+            NP.write_link(i, th, link_tag(th, link['label']))
         print(f'{th}: {len(svg) // 1024} KB (paper {info["paper_kb"]} KB), name ends {info["name_end"]:.2f}s, parked {info["park"]:.2f}s')
     print(f'{CFG["name"]}: rows {[r for r, _ in rows_at]}, scale {S:.3f}, sheet 860x{HH}')
 
