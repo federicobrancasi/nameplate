@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><body style="margin:0;background:#888">
+<script type="module">
+import * as SKY from './sky.mjs';
+let data = null, meta = null;
+window.SKY = {
+	async init(o) {
+		meta = o.loop;
+		data = new Float32Array(await (await fetch('/cache/loop.bin')).arrayBuffer());
+		return SKY.init({ ...o, N: meta.N });
+	},
+	// Draw frame f of the seamless loop. Across the seam the birds are relabelled (bird i at the end is bird
+	// perm[i] at the start), so velocities there are taken from the matching bird.
+	async frame(f, soften = 0) {
+		const N = meta.N, frames = meta.frames, perm = meta.perm, n3 = N * 3;
+		const at = g => data.subarray(g * n3, (g + 1) * n3);
+		let prev = at((f - 1 + frames) % frames), next = at((f + 1) % frames);
+		if (f === 0) { prev = new Float32Array(n3); const e = at(frames - 1); for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) prev[perm[i] * 3 + c] = e[i * 3 + c]; }
+		if (f === frames - 1) { next = new Float32Array(n3); const s = at(0); for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) next[i * 3 + c] = s[perm[i] * 3 + c]; }
+		SKY.draw(at(f), prev, next, 1 / meta.fps, soften);
+		return SKY.png();
+	},
+	sky: () => SKY.skyPng(),
+};
+window.ready = true;
+</script>

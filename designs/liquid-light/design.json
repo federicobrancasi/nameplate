@@ -1,0 +1,10 @@
+{
+  "name": "Liquid Light",
+  "tagline": "A drop of liquid glass drifts over an aurora and bends your name.",
+  "build": "python3 build.py",
+  "order": 1,
+  "about": "Your name floats in a pool of aurora light, and a drop of ray-traced liquid glass drifts across it, magnifying and bending the letters with chromatic fringes, while a small droplet splits off, orbits and merges back through a liquid bridge. A small WebGL2 engine renders the light and the glass (Snell refraction through a height field, dispersion, Fresnel, rim light, shadow and caustic) in headless Chrome; the text is vector, and the 6-second loop is a flipbook of small WebP frames switched by one CSS animation, so it keeps full speed in Safari.",
+  "uses": ["role"],
+  "requires": [],
+  "fonts": ["Geist (OFL)"]
+}

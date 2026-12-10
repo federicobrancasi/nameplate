@@ -1,0 +1,51 @@
+{
+ "size": [
+  1269,
+  510
+ ],
+ "out": [
+  1120,
+  450
+ ],
+ "fps": 25,
+ "frames": 180,
+ "life": 340,
+ "fadeOut": 140,
+ "instances": [
+  {
+   "drop": "a",
+   "x": 0.2,
+   "phase": 0
+  },
+  {
+   "drop": "b",
+   "x": 0.8,
+   "phase": 60
+  },
+  {
+   "drop": "c",
+   "x": 0.5,
+   "phase": 120
+  },
+  {
+   "drop": "d",
+   "x": 0.35,
+   "phase": 90,
+   "scale": 0.62,
+   "blur": 2.4,
+   "gain": 0.5,
+   "y": 0.04
+  },
+  {
+   "drop": "e",
+   "x": 0.67,
+   "phase": 30,
+   "mirror": true,
+   "scale": 0.6,
+   "blur": 2.4,
+   "gain": 0.5,
+   "y": 0.04,
+   "coral": 0.4
+  }
+ ]
+}

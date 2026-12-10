@@ -1,0 +1,9 @@
+{
+  "name": "Epicycles",
+  "tagline": "Your name, written in script by a chain of 200 turning circles.",
+  "build": "python3 build.py",
+  "order": 20,
+  "about": "The name is set in Hershey's single-stroke script and chained into one closed curve. Its Fourier series becomes a chain of really rotating circles, each riding on the tip of the last; the final tip is the pen. Pure vector SVG with CSS keyframes, so it plays at full speed everywhere, Safari included.",
+  "uses": ["role", "before"],
+  "fonts": ["Hershey Script Simplex (Hershey Fonts licence)", "Instrument Serif (OFL)", "Geist Mono (OFL)"]
+}

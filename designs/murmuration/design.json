@@ -1,0 +1,10 @@
+{
+  "name": "Murmuration",
+  "tagline": "Your name on the horizon at dusk, and fourteen thousand starlings wheeling in the sky above it.",
+  "build": "python3 build.py",
+  "order": 15,
+  "about": "A real 3D flocking simulation of 14,000 starlings: each bird copies the heading of its seven nearest neighbours, keeps a little room and turns back in at the edge, and an unseen falcon cuts through the flock twice a loop, so it splits, pours and folds. Every bird is drawn as its wing silhouette, so dark waves ripple through the flock as it banks, and the birds give way around the letters of your name. The 10-second loop is a flipbook of small WebP frames of the birds over a still sky, switched by one CSS animation, so it keeps full speed in Safari.",
+  "uses": ["role"],
+  "requires": [],
+  "fonts": ["Manrope (OFL)"]
+}

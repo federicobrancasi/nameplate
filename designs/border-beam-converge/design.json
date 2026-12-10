@@ -1,0 +1,10 @@
+{
+  "name": "Border Beam · Converge",
+  "tagline": "Two beams race up the sides of a dark card, collide at the top, and the flash lights up your name.",
+  "build": "python3 build.py",
+  "order": 4,
+  "about": "A dark landing-page card with a short story every 5 s: a cyan and a violet beam leave the bottom centre, speed up opposite sides of the border and collide at the top; the flash throws a streak along the edge and a cone of light onto your name, which turns bright and slowly cools down. Each beam is 32 stacked dashes with solved opacities on one eased stroke-dashoffset track, and the flash, cone and lit name are opacity keyframes on the same clock. Pure vector SVG, with your role under the name and the 'before' line as a mono footnote.",
+  "uses": ["role", "before"],
+  "requires": [],
+  "fonts": ["Geist (OFL)", "Geist Mono (OFL)"]
+}

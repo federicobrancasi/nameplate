@@ -1,0 +1,10 @@
+{
+  "name": "Powers of Ten",
+  "tagline": "Your name, drawn by a chain of turning circles and filmed from inside the pen.",
+  "build": "python3 build.py",
+  "order": 21,
+  "about": "The Fourier machine of Epicycles (the name in Hershey's single-stroke script, drawn by a chain of 200 or more really rotating circles), filmed by a camera in the spirit of the Eames film: it dives 120x into the nib, where graph paper and a web of the tiniest circles fill the frame, then pulls back while it tracks the pen writing the name again. Time is warped with the zoom so the pen keeps its speed on screen; the circles, camera, ink and HUD all follow one shared time-warp, in pure vector SVG with CSS keyframes.",
+  "uses": ["role", "before"],
+  "requires": [],
+  "fonts": ["Hershey Script Simplex (Hershey Fonts licence)", "Instrument Serif (OFL)", "Geist Mono (OFL)"]
+}

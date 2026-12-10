@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><body style="margin:0;background:#888">
+<script type="module">
+import * as SEA from './sea.mjs';
+let data = null, meta = null;
+window.SEA = {
+	async init(o) {
+		meta = o.loop;
+		data = new Float32Array(await (await fetch('/cache/loop.bin')).arrayBuffer());
+		return SEA.init({ ...o, N: meta.N, frames: meta.frames, period: meta.period });
+	},
+	async frame(f) {
+		const n = meta.N * meta.stride;
+		SEA.draw(data.subarray(f * n, (f + 1) * n), f, meta.stride);
+		return SEA.png();
+	},
+};
+window.ready = true;
+</script>

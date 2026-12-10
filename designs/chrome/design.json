@@ -1,0 +1,10 @@
+{
+  "name": "Chrome Federico",
+  "tagline": "Your name in liquid chrome, Y2K style, inside a chrome ring with sparkles and bubbles.",
+  "build": "python3 build.py",
+  "order": 13,
+  "about": "Your name is cast in liquid chrome like an early-2000s logo: inflated mirror-metal letters with a dark horizon in each, inside a chrome ring, on a Frutiger Aero sky with a sunburst and soap bubbles; your role sits in a glossy Aqua pill under it. Every 6 seconds the reflected world turns and settles, then a star of light runs round the ring and sparkles twinkle. A WebGL chrome shader renders it in headless Chrome, and the loop is a flipbook of small WebP frames switched by one CSS animation, so it keeps full speed in Safari.",
+  "uses": ["role", "before"],
+  "requires": [],
+  "fonts": ["Unbounded (OFL)", "Open Sans (OFL)"]
+}

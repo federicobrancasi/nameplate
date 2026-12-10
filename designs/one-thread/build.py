@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""One Thread: the name wound in a single continuous thread around nails.
+
+    node bin/nameplate.mjs build --name "Ada Lovelace" --designs one-thread
+
+The name is set in Anton capitals on one or two lines (thread.py picks the biggest fit), nails stand on
+every letter outline, and one thread is wound through all of them by a greedy walk that fills each letter.
+The banner is one SVG: the board, every chord as a <line> in groups that fade in along the winding and
+flash as a glint runs along the thread (CSS keyframes, no raster), and the role and "before" lines under
+the board, set in Inter and Instrument Serif. Needs numpy, scipy, Pillow, fontTools and uharfbuzz.
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nameplate as NP
+import thread
+from nptext import text_path, wrap
+
+CFG = NP.config()
+NAME = CFG["name"]
+W = thread.W
+
+T_WIND = 7.0  # seconds the thread takes to wind the whole name
+T_GLINT = 12.0  # seconds a glint takes to run the whole thread
+GLINT_PERIOD = 16.0
+GLINT_FROM = T_WIND + 1.2
+CHUNK = 12  # chords per animated group
+LIGHT_ANGLE = 115  # degrees; direction the light comes along
+
+INTER = NP.font("Inter", "Inter[opsz,wght].ttf")
+SERIF_I = NP.font("InstrumentSerif", "InstrumentSerif-Italic.ttf")
+MONO = NP.font("GeistMono", "GeistMono[wght].ttf")
+
+# the thread is dyed along its length: `dye` are colour stops from the first nail to the last
+THEMES = {
+    "dark": dict(dye=["#ff8f3a", "#f0523b", "#e8366e"], hot="#ffe7d6", alpha=0.34, nail="#d9cdb2", nail_o=0.95,
+                 board_a="#10161d", board_b="#0c1117", edge="#232d3a", screw="#1b2430",
+                 fg="#e6edf3", muted="#8b949e", line="#ff5a42", hem=0.8),
+    "light": dict(dye=["#d8560c", "#c4200f", "#a30f48"], hot="#ff9d86", alpha=0.50, nail="#3b352e", nail_o=0.9,
+                  board_a="#f8f4ec", board_b="#f3eee3", edge="#e2dacb", screw="#e6dfd0",
+                  fg="#1f2328", muted="#656d76", line="#c4200f", hem=0.85),
+}
+
+# The role and "before" lines under the board, as in the original README: Inter 500 and Instrument Serif
+# italic on desktop; on a phone (the banner is shown at ~0.36x) the role alone, larger, so it stays readable.
+ROLE = dict(font=INTER, size=22, var={"wght": 500, "opsz": 22}, track=-0.2)
+BEFORE = dict(font=SERIF_I, size=21, var=None, track=0.0)
+TEXT_W = 780  # widest a text line may be
+PHONE = 520  # below this image width: thicker thread, no caption, the phone text block
+
+
+def fmt(v):
+    s = f"{v:.1f}"
+    return s[:-2] if s.endswith(".0") else s
+
+
+def dye_at(stops, f):
+    rgb = [tuple(int(s[i:i + 2], 16) for i in (1, 3, 5)) for s in stops]
+    x = min(max(f, 0), 1) * (len(rgb) - 1)
+    k = min(int(x), len(rgb) - 2)
+    u = x - k
+    return "#" + "".join(f"{round(rgb[k][c] + (rgb[k + 1][c] - rgb[k][c]) * u):02x}" for c in range(3))
+
+
+def thread_points(data):
+    """The whole thread as one list of points, the chord indices of the hops, and where each letter starts."""
+    pts, starts, hops = [], [], set()
+    for L in data["order"]:
+        if pts:
+            hops.add(len(pts) - 1)  # the hop from the last letter into this one
+        starts.append(len(pts))
+        hops.update(len(pts) + h for h in L["hops"])
+        pts += [tuple(L["nails"][i]) for i in L["seq"]]
+    return pts, starts, hops
+
+
+def balanced(text, spec, size, max_w):
+    """wrap() with the line count it needs at max_w, but lines as even as possible (no lone last word)."""
+    lines = wrap(spec["font"], text, size, max_w, spec["track"], spec["var"])
+    if len(lines) < 2:
+        return lines
+    lo, hi = max_w / len(lines), max_w
+    for _ in range(12):
+        mid = (lo + hi) / 2
+        if len(wrap(spec["font"], text, size, mid, spec["track"], spec["var"])) == len(lines):
+            hi = mid
+        else:
+            lo = mid
+    return wrap(spec["font"], text, size, hi, spec["track"], spec["var"])
+
+
+def lines_svg(text, spec, size, max_w, fill, y0, lh):
+    """Centred, wrapped lines of plain text from baseline y0. Returns (svg, last baseline)."""
+    out, y = [], y0 - lh
+    for ln in balanced(text, spec, size, max_w):
+        d, w, _, _ = text_path(spec["font"], ln, size, spec["track"], spec["var"])
+        y += lh
+        out.append(f'<path transform="translate({(W - w) / 2:.1f} {y:.1f})" d="{d}" fill="{fill}"/>')
+    return "".join(out), y
+
+
+def text_block(theme, phone):
+    """The role and 'before' lines (desktop), or the role alone, larger (phone). Returns (svg, height)."""
+    t = THEMES[theme]
+    role, before = NP.plain(CFG["role"]), NP.plain(CFG["before"])
+    out, y = [], 0.0
+    if phone:
+        text, spec, size, key = (role, ROLE, 42, "fg") if role else (before, BEFORE, 38, "muted")
+        if text:
+            svg, y = lines_svg(text, spec, size, TEXT_W, t[key], size * 1.38, size * 1.3)
+            out.append(svg)
+    else:
+        if role:
+            svg, y = lines_svg(role, ROLE, ROLE["size"], TEXT_W, t["fg"], 48, 30)
+            out.append(svg)
+        if before:
+            svg, y = lines_svg(before, BEFORE, BEFORE["size"], TEXT_W, t["muted"], y + 53 if role else 44, 29)
+            out.append(svg)
+    return "".join(out), (y + 18 if out else 0.0)
+
+
+def stage_svg(data, theme):
+    t = THEMES[theme]
+    H = data["H"]
+    pts, starts, hops = thread_points(data)
+    n_chords = len(pts) - 1
+    lens = [math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(n_chords)]
+    total = sum(lens)
+    cum = [0.0]
+    for v in lens:
+        cum.append(cum[-1] + v)
+
+    def lit(a, b):
+        # silk catches the light by direction: chords near the light's perpendicular are bright, near its direction dim
+        ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180
+        d = abs(((ang - LIGHT_ANGLE) + 90) % 180 - 90)  # 0 = along the light
+        return "b" if d > 55 else ("c" if d < 22 else "")
+
+    desk, hd = text_block(theme, phone=False)
+    mob, hp = text_block(theme, phone=True)
+    block = math.ceil(max(hd, hp))
+    total_h = H + block
+
+    groups = (n_chords + CHUNK - 1) // CHUNK
+    mobile_a = min(0.85, t["alpha"] * 1.7)
+    css = f"""
+.k{{color:var(--c);fill:none;stroke:currentColor;stroke-width:1.05;stroke-opacity:{t['alpha']};opacity:0;
+animation:on .5s ease-out both,gl {GLINT_PERIOD}s linear infinite}}
+.b{{stroke-opacity:{min(1, t['alpha'] * 1.5):.2f}}}.c{{stroke-opacity:{t['alpha'] * 0.6:.2f}}}
+.h{{stroke-opacity:{t['hem']};stroke-width:1.2}}
+.tp{{visibility:hidden}}
+@keyframes on{{0%{{opacity:0;color:{t['hot']}}}30%{{opacity:1}}100%{{opacity:1;color:var(--c)}}}}
+@keyframes gl{{0%,6%,100%{{color:var(--c)}}2.2%{{color:{t['hot']}}}}}
+@media (max-width:{PHONE}px){{.k{{stroke-width:2.2;stroke-opacity:{mobile_a:.2f}}}.b{{stroke-opacity:.9}}.c{{stroke-opacity:{mobile_a * 0.6:.2f}}}.h{{stroke-width:2.6}}.cap,.td{{visibility:hidden}}.tp{{visibility:visible}}}}
+@media (prefers-reduced-motion:reduce){{.k{{animation:none;opacity:1}}}}
+"""
+    label = NP.esc(f"{NAME}: the name wound with one continuous red thread around nails."
+                   + (f" {NP.plain(CFG['role'])}" if CFG["role"] else ""))
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {total_h}" width="{W}" height="{total_h}" role="img" aria-label="{label}">',
+           f"<title>{label}</title>",
+           f'<defs><radialGradient id="bd" cx=".5" cy=".42" r=".78"><stop offset="0" stop-color="{t["board_a"]}"/><stop offset="1" stop-color="{t["board_b"]}"/></radialGradient></defs>',
+           f"<style>{css}</style>",
+           f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="14" fill="url(#bd)" stroke="{t["edge"]}"/>']
+    for sx in (16, W - 16):
+        for sy in (16, H - 16):
+            out.append(f'<circle cx="{sx}" cy="{sy}" r="3.2" fill="{t["screw"]}"/>')
+
+    for g in range(groups):
+        a, b = g * CHUNK, min(n_chords, (g + 1) * CHUNK)
+        delay = 0.3 + T_WIND * cum[a] / total
+        gdelay = GLINT_FROM + T_GLINT * a / n_chords
+        items = []
+        for i in range(a, b):
+            p, q = pts[i], pts[i + 1]
+            cls = "h" if i in hops else lit(p, q)
+            c = f' class="{cls}"' if cls else ""
+            items.append(f'<line{c} x1="{fmt(p[0])}" y1="{fmt(p[1])}" x2="{fmt(q[0])}" y2="{fmt(q[1])}"/>')
+        col = dye_at(t["dye"], (cum[a] + cum[b]) / 2 / total)
+        out.append(f'<g class="k" style="--c:{col};animation-delay:{delay:.2f}s,{gdelay:.2f}s">{"".join(items)}</g>')
+
+    # the two loose ends of the thread
+    (x0, y0), (x1, y1) = pts[0], pts[-1]
+    out.append(f'<g class="k" style="--c:{dye_at(t["dye"], 0)};animation-delay:0.2s,60s"><path class="h" stroke-linecap="round" d="M{fmt(x0)} {fmt(y0)}q-14 4-18 20"/></g>')
+    lb = data["order"][-1]["bbox"]
+    curl = "q12 5 9 21" if x1 > (lb[0] + lb[2]) / 2 else "q-12 5-9 21"  # one-line names end on the right
+    out.append(f'<g class="k" style="--c:{dye_at(t["dye"], 1)};animation-delay:{0.3 + T_WIND:.2f}s,60s"><path class="h" stroke-linecap="round" d="M{fmt(x1)} {fmt(y1)}{curl}"/></g>')
+
+    nail_d = "".join(f"M{fmt(x)} {fmt(y)}h.01" for L in data["order"] for x, y in L["nails"])
+    out.append(f'<path d="{nail_d}" fill="none" stroke="{t["nail"]}" stroke-opacity="{t["nail_o"]}" stroke-width="2.2" stroke-linecap="round"/>')
+    n_nails = sum(len(L["nails"]) for L in data["order"])
+    cap, cw, _, _ = text_path(MONO, f"ONE THREAD · {n_chords:,} CHORDS · {n_nails:,} NAILS", 9.5, 1.5, {"wght": 450})
+    right = max(L["bbox"][2] for L in data["order"]) - (18 if curl.startswith("q12") else 0)
+    out.append(f'<path class="cap" transform="translate({fmt(right - cw)} {H - 14})" d="{cap}" fill="{t["muted"]}" fill-opacity=".75"/>')
+    if block:
+        out.append(f'<g transform="translate(0 {H})"><g class="td">{desk}</g><g class="tp">{mob}</g></g>')
+    out.append("</svg>")
+    return "\n".join(out), n_chords, n_nails
+
+
+def main():
+    data = thread.run(NAME)
+    for theme in THEMES:
+        svg, chords, nails = stage_svg(data, theme)
+        NP.write(theme, svg)
+    print(f"{NAME}: {' / '.join(data['lines'])} at {data['size']:.0f} px, {chords} chords, {nails} nails")
+
+
+if __name__ == "__main__":
+    main()

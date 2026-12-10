@@ -1,0 +1,10 @@
+{
+  "name": "Border Beam · Afterglow",
+  "tagline": "A comet of light laps a dark hero card and lights up the grid, the card and your name as it passes.",
+  "build": "python3 build.py",
+  "order": 3,
+  "about": "A dev-tool landing-page hero: a near-black card with a faint grid, blue light from above and your name as a big Geist headline with your role under it and the 'before' line as a logo band. The border beam is a real light source: 40 stacked dashes with solved opacities run around the edge on one stroke-dashoffset animation, while a pool of light, a masked copy of the grid and a glow clipped to the letters ride along with CSS transform keyframes sampled on the same rounded rectangle. Pure vector SVG.",
+  "uses": ["role", "before"],
+  "requires": [],
+  "fonts": ["Geist (OFL)", "Geist Mono (OFL)"]
+}

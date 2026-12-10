@@ -1,0 +1,26 @@
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: pip install -r requirements.txt && npm install --no-audit --no-fund
+      - name: Worker
+        run: npm test
+      - name: Build a banner for a name with accents
+        run: node bin/nameplate.mjs build --designs epicycles --out out --name "Zoë Kühn-Ødegaard" --role "Testing *nameplate*."
+      - name: Rotate
+        run: node bin/nameplate.mjs rotate --out out && test -s out/banner-dark.svg && test -s out/banner-light.svg

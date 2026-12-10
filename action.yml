@@ -1,0 +1,93 @@
+name: nameplate
+description: Animated name banners for your GitHub profile README. Builds the designs you pick with your name.
+author: Federico Brancasi
+branding:
+  icon: type
+  color: orange
+
+inputs:
+  name:
+    description: Your name, as it should appear on the banners.
+    required: true
+  role:
+    description: One line about what you do. Wrap words in *asterisks* to emphasise them. Optional.
+    default: ""
+  before:
+    description: An optional second line, e.g. "Before that, research at CERN." Optional.
+    default: ""
+  website:
+    description: Your website without https://, used by designs that print it (e.g. the receipt). Optional.
+    default: ""
+  github:
+    description: GitHub username, used by designs that draw your contributions (Skyline).
+    default: ${{ github.repository_owner }}
+  designs:
+    description: Comma-separated design slugs (see the gallery), or "all".
+    default: all
+  out:
+    description: Folder in your repository to write the banners to.
+    default: nameplate
+  rotate:
+    description: Also copy one random banner to <out>/banner-dark.svg and banner-light.svg (run the workflow on a schedule for a new one every hour).
+    default: "false"
+  commit:
+    description: Commit and push the banners.
+    default: "true"
+  commit-message:
+    description: Commit message.
+    default: "nameplate: update banners"
+
+outputs:
+  banner:
+    description: The design picked when rotate is on.
+    value: ${{ steps.rotate.outputs.banner }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - name: Install nameplate
+      shell: bash
+      run: |
+        python -m pip install --quiet -r "$GITHUB_ACTION_PATH/requirements.txt"
+        npm install --prefix "$GITHUB_ACTION_PATH" --no-audit --no-fund --silent
+    - name: Build banners
+      shell: bash
+      env:
+        NP_NAME: ${{ inputs.name }}
+        NP_ROLE: ${{ inputs.role }}
+        NP_BEFORE: ${{ inputs.before }}
+        NP_WEBSITE: ${{ inputs.website }}
+        NP_GITHUB: ${{ inputs.github }}
+        NP_DESIGNS: ${{ inputs.designs }}
+        NP_OUT: ${{ inputs.out }}
+      run: |
+        node "$GITHUB_ACTION_PATH/bin/nameplate.mjs" build \
+          --name "$NP_NAME" --role "$NP_ROLE" --before "$NP_BEFORE" --website "$NP_WEBSITE" --github "$NP_GITHUB" \
+          --designs "$(echo "$NP_DESIGNS" | tr -d ' ')" --out "$GITHUB_WORKSPACE/$NP_OUT"
+    - name: Pick a banner
+      id: rotate
+      if: inputs.rotate == 'true'
+      shell: bash
+      env:
+        NP_OUT: ${{ inputs.out }}
+      run: |
+        node "$GITHUB_ACTION_PATH/bin/nameplate.mjs" rotate --out "$GITHUB_WORKSPACE/$NP_OUT" | tee /tmp/nameplate-rotate.txt
+        echo "banner=$(sed -n 's/.*(\(.*\))$/\1/p' /tmp/nameplate-rotate.txt)" >> "$GITHUB_OUTPUT"
+    - name: Commit
+      if: inputs.commit == 'true'
+      shell: bash
+      env:
+        NP_OUT: ${{ inputs.out }}
+        NP_MESSAGE: ${{ inputs.commit-message }}
+      run: |
+        cd "$GITHUB_WORKSPACE"
+        git add -A -- "$NP_OUT"
+        if git diff --cached --quiet; then echo "Banners unchanged."; exit 0; fi
+        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "$NP_MESSAGE"
+        git push

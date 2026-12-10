@@ -1,0 +1,11 @@
+scripts.jhf: Hershey "Script Simplex" single-stroke font, as distributed in
+https://github.com/kamalmostafa/hershey-fonts (hershey-fonts/scripts.jhf).
+
+USE RESTRICTION (from the Hershey Fonts distribution): this distribution of the Hershey Fonts may be
+used by anyone for any purpose, commercial or otherwise, providing that the following acknowledgments
+are distributed with the font data:
+  - The Hershey Fonts were originally created by Dr. A. V. Hershey while working at the
+    U. S. National Bureau of Standards.
+  - The format of the font data in this distribution was originally created by James Hurt,
+    Cognition, Inc.
+Authors of the .jhf distribution: Dr. A. V. Hershey, James Hurt, Kamal Mostafa.

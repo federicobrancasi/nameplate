@@ -1,0 +1,10 @@
+{
+  "name": "Typing…",
+  "tagline": "Someone asks who you are, watches you type, and gets your answer in a friendly chat thread.",
+  "build": "python3 build.py",
+  "order": 11,
+  "about": "Your profile as a short iMessage-style thread: a visitor asks in blue bubbles on the right, you answer in grey bubbles on the left (hello, your role, what you did before), under a header with your initial, your name and \"Active now\". The whole chat plays on one clock: bubbles spring in on a real damped spring sampled into CSS keyframes, the typing dots bounce, the hand waves and a heart pops onto your last reply. One fluid vector SVG (width 100%, CSS pixels), so the bubbles sit at true chat size on desktop and phone.",
+  "uses": ["role", "before"],
+  "requires": [],
+  "fonts": ["Inter (OFL)", "Fluent Emoji (MIT)"]
+}

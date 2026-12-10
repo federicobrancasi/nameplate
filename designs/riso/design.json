@@ -1,0 +1,10 @@
+{
+  "name": "Riso Zine",
+  "tagline": "Your name pulled off a three-drum risograph: fluorescent pink, blue and yellow ink on uncoated paper, gently drifting in and out of register.",
+  "build": "python3 build.py",
+  "order": 14,
+  "about": "A gig-poster sheet printed like a risograph zine: your name twice in two spot inks over a turning halftone sun, a pink halftone corner and a blue scalloped star, with your role printed under it in blue. Each ink is its own SVG plate blended with mix-blend-mode (multiply on light paper, screen on dark stock), so overlaps make a third colour; the plates drift in and out of register with CSS keyframes and the halftone dots breathe, between a generated paper texture and an 'ink didn't take' speckle.",
+  "uses": ["role", "before"],
+  "requires": [],
+  "fonts": ["Bricolage Grotesque (OFL)", "Space Mono (OFL)"]
+}

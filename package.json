@@ -1,0 +1,21 @@
+{
+  "name": "nameplate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Animated name banners for your GitHub profile README.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "list": "node bin/nameplate.mjs list",
+    "build": "node bin/nameplate.mjs build",
+    "check": "node tools/check.mjs",
+    "gallery": "node tools/gallery.mjs",
+    "test": "node --test worker/index.test.js"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

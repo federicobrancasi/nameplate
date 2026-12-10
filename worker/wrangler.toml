@@ -1,0 +1,14 @@
+name = "nameplate"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# Served from a custom domain (its DNS must be on Cloudflare). Change or remove this line for your own.
+routes = [{ pattern = "nameplate.branca.si", custom_domain = true }]
+
+[vars]
+# GitHub users this Worker serves banners for (comma-separated, or "*" for anyone).
+USERS = "federicobrancasi"
+# Folder in <user>/<user> that holds index.json and the banners.
+DIR = "nameplate"
+# Where / redirects to.
+HOME = "https://github.com/federicobrancasi/nameplate"

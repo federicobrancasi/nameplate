@@ -1,0 +1,62 @@
+{
+ "base": {
+  "center": [
+   575,
+   185
+  ],
+  "focal": 820,
+  "dist": 26,
+  "elev": 0.075,
+  "roll": 0.0,
+  "rin": 2.0,
+  "rout": 15.0,
+  "n": 12,
+  "beam": 0.5,
+  "spin": 1,
+  "diskGain": 3.4,
+  "opacity": 1.0,
+  "starGain": 0.0,
+  "starDensity": 0.85,
+  "streak": 0.45,
+  "contrast": 1.6,
+  "ss": 4,
+  "strip": 48,
+  "bloomLevels": 6,
+  "bloom": 0.35,
+  "exposure": 1.35,
+  "sat": 1.3,
+  "bg": [
+   0.004,
+   0.0056,
+   0.0086
+  ],
+  "kin": 8,
+  "kexp": 1.0,
+  "oct": 3,
+  "radial": 1.6,
+  "css": [
+   846,
+   420
+  ],
+  "res": 1.5
+ },
+ "dark": {
+  "hole": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "light": {
+  "bg": [
+   0.0018,
+   0.0021,
+   0.003
+  ],
+  "hole": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+}

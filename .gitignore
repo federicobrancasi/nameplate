@@ -1,0 +1,10 @@
+node_modules/
+.cache/
+__pycache__/
+*.pyc
+.DS_Store
+/nameplate/
+/out/
+/site/dist/
+worker/.wrangler/
+worker/node_modules/
