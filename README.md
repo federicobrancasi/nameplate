@@ -270,9 +270,9 @@ The first run builds every design you picked, which takes a few minutes: some de
 
 GitHub caches README images, so to show a different banner on every page view, a small server has to pick one at random each time. [`worker/`](worker/) is that server: a Cloudflare Worker that fits the free plan.
 
-1. Set `USERS` in [`worker/wrangler.toml`](worker/wrangler.toml) to your GitHub username, and change or remove `routes`.
+1. In [`worker/wrangler.toml`](worker/wrangler.toml), set `USERS` to your GitHub username. Then either point `routes` at your own domain (its DNS must be on Cloudflare), or remove `routes` and set `workers_dev = true`.
 2. Run `cd worker && npx wrangler deploy`.
-3. In your README, use `https://nameplate.<your-subdomain>.workers.dev/<you>/dark.svg` and `…/light.svg`.
+3. In your README, use `https://<your-domain-or-workers.dev-host>/<you>/dark.svg` and `…/light.svg`. This repository's own Worker serves `https://nameplate.branca.si/federicobrancasi/dark.svg`.
 
 It reads `nameplate/index.json` from your profile repository, so keep the workflow above running (`rotate` isn't needed). Add `?only=epicycles,lattice` to the URLs to pick among some designs only.
 

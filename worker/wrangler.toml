@@ -1,8 +1,9 @@
 name = "nameplate"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
-workers_dev = true
-# Served from a custom domain (its DNS must be on Cloudflare). Change or remove this line for your own.
+# Served from a custom domain (its DNS must be on Cloudflare). For your own Worker, remove `routes` and set
+# workers_dev = true to get https://nameplate.<your-subdomain>.workers.dev instead.
+workers_dev = false
 routes = [{ pattern = "nameplate.branca.si", custom_domain = true }]
 
 [vars]
