@@ -63,9 +63,12 @@ export default {
 		const banner = pick(banners);
 		const img = await cached(`${base}/${banner[theme]}`, Number(env.BANNER_TTL ?? 3600));
 		if (!img.ok) return text(502, `Could not load ${banner[theme]}`);
-		return new Response(request.method === 'HEAD' ? null : img.body, {
+		// Buffer it so the response has a Content-Length (image proxies such as GitHub's Camo prefer one).
+		const body = await img.arrayBuffer();
+		return new Response(request.method === 'HEAD' ? null : body, {
 			headers: {
 				'content-type': 'image/svg+xml',
+				'content-length': String(body.byteLength),
 				// The banner is an image: nothing in it may run or load from elsewhere, even if opened directly.
 				'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:",
 				'x-content-type-options': 'nosniff',

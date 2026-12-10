@@ -2,7 +2,7 @@
   "name": "Glyphs",
   "tagline": "Your name carved in text characters, in front of a dotted wall, while a warm light circles it and every letter throws a real shadow.",
   "build": "python3 build.py",
-  "order": 2,
+  "order": 18,
   "about": "The name is extruded from Anton's outlines into chiselled 3D letters and ray-marched in front of a dotted wall, with soft shadows and a light that orbits it; once per loop each letter turns a full circle. Every frame is drawn only with JetBrains Mono glyphs, each cell taking the glyph whose shape best fits the shading under it, coloured by distance to the light (long names get a finer grid of characters, so their letters stay readable). 192 frames, each a group of <text> layers plus a tiny WebP light map, are switched by one step-end CSS animation, so it plays at full speed in Safari too; your role sits under the art in the same monospace voice.",
   "uses": ["role", "before"],
   "requires": [],

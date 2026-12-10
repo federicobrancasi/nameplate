@@ -2,7 +2,7 @@
   "name": "Wind Tunnel",
   "tagline": "Your name in dots is the model in a wind tunnel: smoke parts around every dot and one red dye line streams off the full stop.",
   "build": "python3 build.py",
-  "order": 19,
+  "order": 13,
   "about": "The name is set in capitals on a 5x7 dot grid, and every dot is a solid disc in a real 2D lattice-Boltzmann flow (D2Q9, regularized collision with a Smagorinsky term), written in C. Smoke wires upstream, one dye port on the red full stop and fine seeding particles are traced through the recorded flow, so the lines hug the letters, curl into vortices and shed a vortex street behind the name, in a seamless loop of whole shedding periods. Every frame is its own small WebP switched by one CSS animation, so it keeps full speed in Safari.",
   "uses": ["role", "before"],
   "requires": [],

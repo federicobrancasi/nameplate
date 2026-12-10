@@ -2,7 +2,7 @@
   "name": "Skyline",
   "tagline": "Your real year on GitHub, raised into a city: one lit tower per day.",
   "build": "python3 build.py",
-  "order": 12,
+  "order": 8,
   "about": "Your GitHub contribution calendar for the last year, read from your public profile on the day it is built, stands up as an isometric city: one slender column per day, as tall as that day's contributions, capped in GitHub's own greens. The full city holds with its busiest day marked, sinks into the floor, then replays the year day by day while a cursor reads out each date. Drawn frame by frame on a canvas in headless Chrome and played as a flipbook of small WebP patches (only what changes) under your name, which is set as vector text.",
   "uses": ["role", "before", "github"],
   "requires": ["github"],

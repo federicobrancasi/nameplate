@@ -2,7 +2,7 @@
   "name": "Sheet 1 of 1 · Compass",
   "tagline": "Your name, constructed with rule and compass and inked on a Van Dyke print.",
   "build": "python3 build.py",
-  "order": 7,
+  "order": 3,
   "about": "A lettering construction plate: pencil guide lines, a tenths grid and letter cells, then a pair of drawing compasses (needle, legs, knuckle, lead and shadow) swings every circle of every letter of the name, red pencil marks the centres and tangent points, and a technical pen inks the name over the construction before the plate is dimensioned. Pure vector SVG with CSS keyframes only (each compass leg is a unit segment placed with translate, rotate and scaleX), over a sepia paper texture rendered once as a small WebP; the role is the sheet's general note.",
   "uses": ["role", "before"],
   "requires": [],

@@ -1,8 +1,8 @@
 {
-  "name": "Customer Copy · Full Receipt",
+  "name": "Customer Copy",
   "tagline": "A thermal printer prints your receipt in one go, ending with your name under the tear bar.",
   "build": "python3 build.py",
-  "order": 8,
+  "order": 14,
   "about": "A thermal printer and its receipt in one image. It prints upside down, last line first, so the paper feeds out of the slot line by line from the torn end up to your name in triple-size print: your role as the header, the emphasised parts of it as items for NOW, the 'before' line as items for BEFORE and a real Code 128 barcode of your website. Pure vector SVG: Martian Mono glyph outlines placed with <use>, and CSS keyframes for the eased line feeds, the buzzing printer and the blinking status light.",
   "uses": ["role", "before", "website"],
   "requires": [],

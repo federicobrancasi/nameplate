@@ -29,6 +29,7 @@ test('serves a banner of the requested theme with no-cache headers', async () =>
 	assert.equal(res.headers.get('content-type'), 'image/svg+xml');
 	assert.match(res.headers.get('cache-control'), /no-store/);
 	const body = await res.text();
+	assert.equal(res.headers.get('content-length'), String(new TextEncoder().encode(body).byteLength));
 	assert.match(body, /-dark"/);
 	assert.match(body, new RegExp(res.headers.get('x-nameplate-design')));
 });

@@ -2,7 +2,7 @@
   "name": "One Thread",
   "tagline": "Your name in capitals, wound in a single continuous thread around nails.",
   "build": "python3 build.py",
-  "order": 9,
+  "order": 16,
   "about": "String art: nails stand on the outline of every letter, and one unbroken thread is wound through all of them by a greedy walk that picks each next chord so the crossing threads fill the letter's shape, then hops to the next letter. The thread is dyed amber to red to magenta along its length; it winds on chord by chord and a glint runs along it, in pure vector SVG with CSS keyframes.",
   "uses": ["role", "before"],
   "requires": [],

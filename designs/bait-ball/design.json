@@ -2,7 +2,7 @@
   "name": "Bait Ball",
   "tagline": "Nine thousand sardines milling in the light above your name.",
   "build": "python3 build.py",
-  "order": 18,
+  "order": 12,
   "about": "A real 3D schooling simulation: 9,000 sardines keep a little room, match the heading of the neighbours they can see and turn only so fast, and the pressure of unseen predators holds them in a ball, so they settle into a mill on their own. Each fish is drawn as a small mirror that flashes when it rolls into the light, and the water stays calm behind the letters of your name. The 8-second loop is a flipbook of small WebP frames switched by one CSS animation, so it keeps full speed in Safari.",
   "uses": ["role"],
   "requires": [],

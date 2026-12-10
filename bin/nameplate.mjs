@@ -55,6 +55,8 @@ function readConfig(opts) {
 function hashDir(dir, h) {
 	for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
 		if (['.cache', 'node_modules', '__pycache__', 'out'].includes(e.name) || e.name.startsWith('.')) continue;
+		// design.json is gallery metadata (name, tagline, order): changing it doesn't change the banner.
+		if (e.name === 'design.json') continue;
 		const p = path.join(dir, e.name);
 		if (e.isDirectory()) hashDir(p, h);
 		else { h.update(e.name); h.update(fs.readFileSync(p)); }
@@ -137,7 +139,7 @@ async function build(opts) {
 				results[d.slug] = { ok: true, skipped: true };
 				continue;
 			}
-			const stamp = hashDir(d.dir, crypto.createHash('sha256')).update(libHash).update(cfgHash)
+			const stamp = hashDir(d.dir, crypto.createHash('sha256')).update(d.build).update(libHash).update(cfgHash)
 				// Designs that draw live data (e.g. a contribution calendar) rebuild once a day.
 				.update(d.refresh === 'daily' ? new Date().toISOString().slice(0, 10) : '')
 				.digest('hex').slice(0, 16);

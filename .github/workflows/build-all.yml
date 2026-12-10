@@ -1,0 +1,32 @@
+name: build all
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 1"   # every Monday: every design still builds on a fresh runner
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: pip install -r requirements.txt && npm install --no-audit --no-fund
+      - name: Build every design for a name with accents
+        run: |
+          node bin/nameplate.mjs build --jobs 2 --out out --name "Zoë Kühn-Ødegaard" \
+            --role "Testing *nameplate*, every design." --before "Before that, compilers." \
+            --website example.org --github octocat
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banners
+          path: out/
+          retention-days: 7

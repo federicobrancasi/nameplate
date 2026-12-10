@@ -2,7 +2,7 @@
   "name": "Sheet 1 of 1 · Extruded",
   "tagline": "Your name, cut from the sheet as a solid part and extruded into depth.",
   "build": "python3 build.py",
-  "order": 6,
+  "order": 2,
   "about": "An engineering drawing taken one step into CAD: a cutter traces the skeleton of each letter of the name and leaves the outline of a solid face behind it, then the part is extruded and nine back layers slide out up and to the right, hiding each other so only fine contour slivers remain as shaded walls. Pure vector SVG: each letter is its skeleton stroked twice, the extrusion is <use> copies moved by CSS keyframes, over a drafting-film texture rendered once as a small WebP; dimensions, Detail A and the title block follow the name, and the role is the sheet's general note.",
   "uses": ["role", "before"],
   "requires": [],

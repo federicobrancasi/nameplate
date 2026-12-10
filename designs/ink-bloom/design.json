@@ -2,7 +2,7 @@
   "name": "Ink Bloom",
   "tagline": "Your name, set once, while drops of indigo ink bloom slowly in the water behind it.",
   "build": "python3 build.py",
-  "order": 16,
+  "order": 11,
   "about": "The name is set in Manrope Light so its ink runs exactly across the column, and behind it the page becomes still water: drops of indigo ink, one with a thread of coral, fall in as vortex rings, roll open into mushroom clouds and slowly dissolve. The ink is a real 2D fluid simulation (stable fluids with vorticity confinement, the ink carried by MacCormack advection on a finer grid), written in C and layered into a seamless 7.2-second loop. Every frame is its own small WebP switched by one CSS animation, so it keeps full speed in Safari.",
   "uses": ["role"],
   "requires": [],

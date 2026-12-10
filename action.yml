@@ -27,6 +27,9 @@ inputs:
   out:
     description: Folder in your repository to write the banners to.
     default: nameplate
+  jobs:
+    description: How many designs to build at the same time.
+    default: "2"
   rotate:
     description: Also copy one random banner to <out>/banner-dark.svg and banner-light.svg (run the workflow on a schedule for a new one every hour).
     default: "false"
@@ -66,10 +69,11 @@ runs:
         NP_GITHUB: ${{ inputs.github }}
         NP_DESIGNS: ${{ inputs.designs }}
         NP_OUT: ${{ inputs.out }}
+        NP_JOBS: ${{ inputs.jobs }}
       run: |
         node "$GITHUB_ACTION_PATH/bin/nameplate.mjs" build \
           --name "$NP_NAME" --role "$NP_ROLE" --before "$NP_BEFORE" --website "$NP_WEBSITE" --github "$NP_GITHUB" \
-          --designs "$(echo "$NP_DESIGNS" | tr -d ' ')" --out "$GITHUB_WORKSPACE/$NP_OUT"
+          --designs "$(echo "$NP_DESIGNS" | tr -d ' ')" --out "$GITHUB_WORKSPACE/$NP_OUT" --jobs "$NP_JOBS"
     - name: Pick a banner
       id: rotate
       if: inputs.rotate == 'true'

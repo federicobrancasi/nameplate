@@ -2,7 +2,7 @@
   "name": "Event Horizon",
   "tagline": "Your name, edge to edge, under a black hole whose disk never stops turning.",
   "build": "python3 build.py",
-  "order": 17,
+  "order": 9,
   "about": "A black hole drawn the way Gargantua is drawn in Interstellar: a thin, hot accretion disk bent by gravity over the top of the shadow and under it, a hairline photon ring, and gas that shears as it turns, faster inside, in a seamless 8-second loop. Every frame is ray traced through a Schwarzschild field on the CPU (each ray's path is looked up from its impact parameter, so only the disk's texture is redrawn per frame), and the loop is a flipbook of small WebP frames switched by one CSS animation, so it keeps full speed in Safari. Your name sits under it in vector, and the light passes behind its letters.",
   "uses": ["role"],
   "requires": [],

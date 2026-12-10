@@ -2,7 +2,7 @@
   "name": "One Thread · Lattice",
   "tagline": "Your name, wound in one thread as a lattice of crossing strands.",
   "build": "python3 build.py",
-  "order": 10,
+  "order": 17,
   "about": "String art with one rule: nails stand on the outline of every letter, and one unbroken thread is wound through all of them by a greedy walk that may only lay chords leaning 18° left or right of vertical, so each letter fills with two crossing families of strands, a woven lattice. The thread is dyed amber to rose along its length and winds on with a glowing needle at its front; then the two slants brighten in turn like shot silk, in pure vector SVG with CSS keyframes.",
   "uses": ["role", "before"],
   "requires": [],

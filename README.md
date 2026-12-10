@@ -14,43 +14,7 @@ Here they are, built for me. Yours will have your name and your role.
 <!-- showcase:start -->
 <!-- Written by tools/showcase.mjs: edit the designs, then run it again. -->
 
-[Liquid Light](#liquid-light) · [Glyphs](#glyphs) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Customer Copy · Full Receipt](#customer-copy--full-receipt) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Typing…](#typing) · [Skyline](#skyline) · [Chrome Federico](#chrome-federico) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Ink Bloom](#ink-bloom) · [Event Horizon](#event-horizon) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Epicycles](#epicycles) · [Powers of Ten](#powers-of-ten)
-
-### Liquid Light
-
-A drop of liquid glass drifts over an aurora and bends your name. Use it as `liquid-light`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/liquid-light/dark.svg">
-  <img src="showcase/liquid-light/light.svg" width="100%" alt="Liquid Light: A drop of liquid glass drifts over an aurora and bends your name.">
-</picture>
-
-### Glyphs
-
-Your name carved in text characters, in front of a dotted wall, while a warm light circles it and every letter throws a real shadow. Use it as `glyphs`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/dark.svg">
-  <img src="showcase/glyphs/light.svg" width="100%" alt="Glyphs: Your name carved in text characters, in front of a dotted wall, while a warm light circles it and every letter throws a real shadow.">
-</picture>
-
-### Border Beam · Afterglow
-
-A comet of light laps a dark hero card and lights up the grid, the card and your name as it passes. Use it as `border-beam-afterglow`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/dark.svg">
-  <img src="showcase/border-beam-afterglow/light.svg" width="100%" alt="Border Beam · Afterglow: A comet of light laps a dark hero card and lights up the grid, the card and your name as it passes.">
-</picture>
-
-### Border Beam · Converge
-
-Two beams race up the sides of a dark card, collide at the top, and the flash lights up your name. Use it as `border-beam-converge`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-converge/dark.svg">
-  <img src="showcase/border-beam-converge/light.svg" width="100%" alt="Border Beam · Converge: Two beams race up the sides of a dark card, collide at the top, and the flash lights up your name.">
-</picture>
+[Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Skyline](#skyline) · [Event Horizon](#event-horizon) · [Typing…](#typing) · [Ink Bloom](#ink-bloom) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Customer Copy](#customer-copy) · [Chrome](#chrome) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Glyphs](#glyphs) · [Liquid Light](#liquid-light) · [Powers of Ten](#powers-of-ten) · [Epicycles](#epicycles)
 
 ### Sheet 1 of 1 · Plotter
 
@@ -79,58 +43,22 @@ Your name, constructed with rule and compass and inked on a Van Dyke print. Use 
   <img src="showcase/compass/light.svg" width="100%" alt="Sheet 1 of 1 · Compass: Your name, constructed with rule and compass and inked on a Van Dyke print.">
 </picture>
 
-### Customer Copy · Full Receipt
+### Border Beam · Afterglow
 
-A thermal printer prints your receipt in one go, ending with your name under the tear bar. Use it as `receipt`.
+A comet of light laps a dark hero card and lights up the grid, the card and your name as it passes. Use it as `border-beam-afterglow`.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/dark.svg">
-  <img src="showcase/receipt/light.svg" width="100%" alt="Customer Copy · Full Receipt: A thermal printer prints your receipt in one go, ending with your name under the tear bar.">
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-afterglow/dark.svg">
+  <img src="showcase/border-beam-afterglow/light.svg" width="100%" alt="Border Beam · Afterglow: A comet of light laps a dark hero card and lights up the grid, the card and your name as it passes.">
 </picture>
 
-### One Thread
+### Border Beam · Converge
 
-Your name in capitals, wound in a single continuous thread around nails. Use it as `one-thread`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/dark.svg">
-  <img src="showcase/one-thread/light.svg" width="100%" alt="One Thread: Your name in capitals, wound in a single continuous thread around nails.">
-</picture>
-
-### One Thread · Lattice
-
-Your name, wound in one thread as a lattice of crossing strands. Use it as `lattice`.
+Two beams race up the sides of a dark card, collide at the top, and the flash lights up your name. Use it as `border-beam-converge`.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/lattice/dark.svg">
-  <img src="showcase/lattice/light.svg" width="100%" alt="One Thread · Lattice: Your name, wound in one thread as a lattice of crossing strands.">
-</picture>
-
-### Typing…
-
-Someone asks who you are, watches you type, and gets your answer in a friendly chat thread. Use it as `typing`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/typing/dark.svg">
-  <img src="showcase/typing/light.svg" width="100%" alt="Typing…: Someone asks who you are, watches you type, and gets your answer in a friendly chat thread.">
-</picture>
-
-### Skyline
-
-Your real year on GitHub, raised into a city: one lit tower per day. Use it as `skyline`. Needs `github`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/dark.svg">
-  <img src="showcase/skyline/light.svg" width="100%" alt="Skyline: Your real year on GitHub, raised into a city: one lit tower per day.">
-</picture>
-
-### Chrome Federico
-
-Your name in liquid chrome, Y2K style, inside a chrome ring with sparkles and bubbles. Use it as `chrome`.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/chrome/dark.svg">
-  <img src="showcase/chrome/light.svg" width="100%" alt="Chrome Federico: Your name in liquid chrome, Y2K style, inside a chrome ring with sparkles and bubbles.">
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/border-beam-converge/dark.svg">
+  <img src="showcase/border-beam-converge/light.svg" width="100%" alt="Border Beam · Converge: Two beams race up the sides of a dark card, collide at the top, and the flash lights up your name.">
 </picture>
 
 ### Riso Zine
@@ -151,13 +79,13 @@ Your name on the horizon at dusk, and fourteen thousand starlings wheeling in th
   <img src="showcase/murmuration/light.svg" width="100%" alt="Murmuration: Your name on the horizon at dusk, and fourteen thousand starlings wheeling in the sky above it.">
 </picture>
 
-### Ink Bloom
+### Skyline
 
-Your name, set once, while drops of indigo ink bloom slowly in the water behind it. Use it as `ink-bloom`.
+Your real year on GitHub, raised into a city: one lit tower per day. Use it as `skyline`. Needs `github`.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/ink-bloom/dark.svg">
-  <img src="showcase/ink-bloom/light.svg" width="100%" alt="Ink Bloom: Your name, set once, while drops of indigo ink bloom slowly in the water behind it.">
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/skyline/dark.svg">
+  <img src="showcase/skyline/light.svg" width="100%" alt="Skyline: Your real year on GitHub, raised into a city: one lit tower per day.">
 </picture>
 
 ### Event Horizon
@@ -167,6 +95,24 @@ Your name, edge to edge, under a black hole whose disk never stops turning. Use 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="showcase/event-horizon/dark.svg">
   <img src="showcase/event-horizon/light.svg" width="100%" alt="Event Horizon: Your name, edge to edge, under a black hole whose disk never stops turning.">
+</picture>
+
+### Typing…
+
+Someone asks who you are, watches you type, and gets your answer in a friendly chat thread. Use it as `typing`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/typing/dark.svg">
+  <img src="showcase/typing/light.svg" width="100%" alt="Typing…: Someone asks who you are, watches you type, and gets your answer in a friendly chat thread.">
+</picture>
+
+### Ink Bloom
+
+Your name, set once, while drops of indigo ink bloom slowly in the water behind it. Use it as `ink-bloom`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/ink-bloom/dark.svg">
+  <img src="showcase/ink-bloom/light.svg" width="100%" alt="Ink Bloom: Your name, set once, while drops of indigo ink bloom slowly in the water behind it.">
 </picture>
 
 ### Bait Ball
@@ -187,13 +133,58 @@ Your name in dots is the model in a wind tunnel: smoke parts around every dot an
   <img src="showcase/wind-tunnel/light.svg" width="100%" alt="Wind Tunnel: Your name in dots is the model in a wind tunnel: smoke parts around every dot and one red dye line streams off the full stop.">
 </picture>
 
-### Epicycles
+### Customer Copy
 
-Your name, written in script by a chain of 200 turning circles. Use it as `epicycles`.
+A thermal printer prints your receipt in one go, ending with your name under the tear bar. Use it as `receipt`.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/dark.svg">
-  <img src="showcase/epicycles/light.svg" width="100%" alt="Epicycles: Your name, written in script by a chain of 200 turning circles.">
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/receipt/dark.svg">
+  <img src="showcase/receipt/light.svg" width="100%" alt="Customer Copy: A thermal printer prints your receipt in one go, ending with your name under the tear bar.">
+</picture>
+
+### Chrome
+
+Your name in liquid chrome, Y2K style, inside a chrome ring with sparkles and bubbles. Use it as `chrome`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/chrome/dark.svg">
+  <img src="showcase/chrome/light.svg" width="100%" alt="Chrome: Your name in liquid chrome, Y2K style, inside a chrome ring with sparkles and bubbles.">
+</picture>
+
+### One Thread
+
+Your name in capitals, wound in a single continuous thread around nails. Use it as `one-thread`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/one-thread/dark.svg">
+  <img src="showcase/one-thread/light.svg" width="100%" alt="One Thread: Your name in capitals, wound in a single continuous thread around nails.">
+</picture>
+
+### One Thread · Lattice
+
+Your name, wound in one thread as a lattice of crossing strands. Use it as `lattice`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/lattice/dark.svg">
+  <img src="showcase/lattice/light.svg" width="100%" alt="One Thread · Lattice: Your name, wound in one thread as a lattice of crossing strands.">
+</picture>
+
+### Glyphs
+
+Your name carved in text characters, in front of a dotted wall, while a warm light circles it and every letter throws a real shadow. Use it as `glyphs`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/glyphs/dark.svg">
+  <img src="showcase/glyphs/light.svg" width="100%" alt="Glyphs: Your name carved in text characters, in front of a dotted wall, while a warm light circles it and every letter throws a real shadow.">
+</picture>
+
+### Liquid Light
+
+A drop of liquid glass drifts over an aurora and bends your name. Use it as `liquid-light`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/liquid-light/dark.svg">
+  <img src="showcase/liquid-light/light.svg" width="100%" alt="Liquid Light: A drop of liquid glass drifts over an aurora and bends your name.">
 </picture>
 
 ### Powers of Ten
@@ -203,6 +194,15 @@ Your name, drawn by a chain of turning circles and filmed from inside the pen. U
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="showcase/powers-of-ten/dark.svg">
   <img src="showcase/powers-of-ten/light.svg" width="100%" alt="Powers of Ten: Your name, drawn by a chain of turning circles and filmed from inside the pen.">
+</picture>
+
+### Epicycles
+
+Your name, written in script by a chain of 200 turning circles. Use it as `epicycles`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/dark.svg">
+  <img src="showcase/epicycles/light.svg" width="100%" alt="Epicycles: Your name, written in script by a chain of 200 turning circles.">
 </picture>
 
 <!-- showcase:end -->
@@ -260,6 +260,7 @@ Links can't live inside an image, so put yours on a line under the banner.
 | `github` | defaults to the repo owner | Used by the designs that draw your contributions (Skyline). |
 | `designs` | `all` | Comma-separated design names, as shown under each design above. |
 | `out` | `nameplate` | Folder to write the banners to. |
+| `jobs` | `2` | How many designs to build at the same time. |
 | `rotate` | `false` | Copy one random banner to `banner-dark.svg` and `banner-light.svg`. |
 | `commit` | `true` | Commit and push the banners. |
 
