@@ -237,7 +237,11 @@ function writeIndex(out, cfg) {
 		banners.push({ design: slug, title: d.name, dark: `${slug}/dark.svg`, light: `${slug}/light.svg`, ...cd.size, bytes: { dark: cd.bytes, light: cl.bytes }, links });
 	}
 	const links = cfg.links.map(l => ({ ...l, kind: linkKind(l.url) }));
-	fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ generator: 'nameplate', name: cfg.name, role: cfg.role, before: cfg.before, links, banners }, null, 2) + '\n');
+	// A hash of every listed file: servers that cache the files (the Worker) key their cache on it.
+	const h = crypto.createHash('sha256');
+	for (const b of banners) for (const f of [b.dark, b.light, ...b.links.flatMap(l => [l.dark, l.light])]) h.update(f).update(fs.readFileSync(path.join(out, f)));
+	const version = h.digest('hex').slice(0, 12);
+	fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ generator: 'nameplate', version, name: cfg.name, role: cfg.role, before: cfg.before, links, banners }, null, 2) + '\n');
 	return banners;
 }
 

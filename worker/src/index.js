@@ -103,7 +103,9 @@ export default {
 		const design = await choose(env, user, banners.map(b => b.design));
 		const banner = banners.find(b => b.design === design) ?? banners[0];
 		const file = fileOf(banner);
-		const img = await cached(`${base}/${file}`, Number(env.BANNER_TTL ?? 3600));
+		// The edge cache is keyed on the build's version, so a new build is served as soon as GitHub has it.
+		const v = typeof index.version === 'string' ? `?v=${encodeURIComponent(index.version)}` : '';
+		const img = await cached(`${base}/${file}${v}`, Number(env.BANNER_TTL ?? 3600));
 		if (!img.ok) return text(502, `Could not load ${file}`);
 		// Buffer it so the response has a Content-Length (image proxies such as GitHub's Camo prefer one).
 		const body = await img.arrayBuffer();

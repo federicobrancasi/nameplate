@@ -19,7 +19,7 @@ for (const d of DESIGNS) for (const t of ['dark', 'light']) {
 	FILES[`https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/${d}/${t}.svg`] = `<svg id="${d}-${t}"/>`;
 	for (const i of [0, 1]) FILES[`https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/${d}/links/${i}-${t}.svg`] = `<svg id="${d}-link${i}-${t}"/>`;
 }
-globalThis.fetch = async url => FILES[url] !== undefined ? new Response(FILES[url]) : new Response('404', { status: 404 });
+globalThis.fetch = async url => { url = url.replace(/\?v=[\w-]+$/, ''); return FILES[url] !== undefined ? new Response(FILES[url]) : new Response('404', { status: 404 }); };
 
 // A stand-in for the Durable Object namespace: one Picker per name, like Cloudflare's.
 function namespace() {
@@ -118,6 +118,17 @@ test('ignores index entries that point outside the folder', async () => {
 	const e = env({ USERS: '*' });
 	assert.equal((await worker.fetch(new Request('https://nameplate.test/evil/dark.svg'), e)).status, 404);
 	assert.equal((await worker.fetch(new Request('https://nameplate.test/evil/link/0/dark.svg'), e)).status, 404);
+});
+
+test('fetches the files with the build version, so a new build skips stale edge caches', async () => {
+	const seen = [];
+	const real = globalThis.fetch;
+	globalThis.fetch = async (url, init) => { seen.push(url); return real(url, init); };
+	FILES['https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/index.json'] = JSON.stringify({ ...INDEX, version: 'abc123' });
+	await get('/ada/dark.svg', env());
+	globalThis.fetch = real;
+	FILES['https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/index.json'] = JSON.stringify(INDEX);
+	assert.ok(seen.some(u => /\/dark\.svg\?v=abc123$/.test(u)), seen.join(', '));
 });
 
 test('pick covers the whole list', () => {
