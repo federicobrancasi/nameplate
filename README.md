@@ -358,11 +358,11 @@ Your name, drawn by a chain of turning circles and filmed from inside the pen. U
 
 ### Epicycles
 
-Your name, written in script by a chain of 200 turning circles. Use it as `epicycles`.
+Your name, written in script by a chain of 1000 turning circles. Use it as `epicycles`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="showcase/epicycles/dark.svg">
-  <img src="showcase/epicycles/light.svg" width="100%" alt="Epicycles: Your name, written in script by a chain of 200 turning circles.">
+  <img src="showcase/epicycles/light.svg" width="100%" alt="Epicycles: Your name, written in script by a chain of 1000 turning circles.">
 </picture>
 
 <p align="center">

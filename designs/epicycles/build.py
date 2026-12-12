@@ -40,7 +40,7 @@ MAX_H = 506  # the whole banner at most: with the link buttons under it, it fits
 TEXT_GAP = 2  # plate bottom to the role's ascenders
 PAD = 3  # under the last line's descenders: the banner ends right after its ink
 BARW = 360  # length of the time rule under the name
-REF_LEN = 661.0  # pen path length (font units) of "Federico / Brancasi", drawn with 200 circles
+NCIRC = 500  # harmonics per side: 1000 circles for every name (the tiniest are far below a pixel, except in close-up)
 M = 8192  # samples per pass
 SLANT = 0.25  # the script leans right; accents follow it
 
@@ -88,9 +88,8 @@ def compute():
     def tx(p):
         return (p[0] * S + ox, p[1] * S + oy)
 
-    # Longer names need more circles to keep the letters crisp (200 for "Federico Brancasi").
     length = sum(math.dist(a, b) for s in strokes for a, b in zip(s, s[1:]))
-    ncirc = int(round(min(160, max(100, 100 * (length / REF_LEN) ** 0.5))))
+    ncirc = NCIRC
     strokes_px = [[tx(p) for p in s] for s in strokes]
     dots_px = [tx(d) for d in dots]
     segs, weights = E.build_path(strokes_px, jump_weight=0.8, min_jump=18.0)
@@ -108,7 +107,7 @@ def fmt(v, nd=2):
 
 
 def chain_svg(co):
-    """Nested rotating groups, biggest circle first (one <g> per circle, 200 deep).
+    """Nested rotating groups, biggest circle first (one <g> per circle, 1000 deep).
 
     Group i is the frame of circle i: it sits on the tip of arm i-1 and turns by (k_i - k_{i-1}) turns per
     pass relative to its parent, so that its arm is exactly c_i * exp(i k_i w t) in the page.

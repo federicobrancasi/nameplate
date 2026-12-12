@@ -4,7 +4,7 @@
     node bin/nameplate.mjs build --name "Ada Lovelace" --designs powers-of-ten
 
 The banner is one SVG: the Fourier machine of Epicycles (the name in Hershey's single-stroke script,
-drawn by a chain of 200 or more really rotating circles), filmed by a camera. A visitor first sees the
+drawn by a chain of 1000 really rotating circles), filmed by a camera. A visitor first sees the
 finished name; then the camera dives 120x into the nib, pulls back exponentially while it tracks the pen
 writing the name again, and holds. Time is warped with the zoom (slow motion when close), and every part
 (the turning chain, the camera, the ink, the comet, the HUD) is driven from one shared time-warp tau(t),
@@ -40,7 +40,7 @@ MAX_H = 490  # the whole banner at most: with the link buttons under it, it fits
 TEXT_GAP = 6  # plate bottom to the role's ascenders
 PAD = 3  # under the last line's descenders: the banner ends right after its ink
 BARW = 300
-REF_LEN = 661.0  # pen path length (font units) of "Federico / Brancasi", drawn with 200 circles
+NCIRC = 500  # harmonics per side: 1000 circles for every name (the tiniest are far below a pixel, except in close-up)
 M = 8192  # samples per pass
 FINE = 8  # extra sampling of the ink (it is seen 120x magnified)
 SLANT = 0.25  # the script leans right; accents follow it
@@ -108,9 +108,8 @@ def compute():
     def tx(p):
         return (p[0] * S + ox, p[1] * S + oy)
 
-    # Longer names need more circles to keep the letters crisp (200 for "Federico Brancasi").
     length = sum(math.dist(a, b) for s in strokes for a, b in zip(s, s[1:]))
-    ncirc = int(round(min(160, max(100, 100 * (length / REF_LEN) ** 0.5))))
+    ncirc = NCIRC
     strokes_px = [[tx(p) for p in s] for s in strokes]
     dots_px = [tx(d) for d in dots]
     segs, weights = E.build_path(strokes_px, jump_weight=0.8, min_jump=18.0, close_frac=WP.CLOSE_FRAC)
@@ -126,7 +125,7 @@ def pct(t, T):
 
 # ---- the chain -----------------------------------------------------------------
 def chain_svg(co, warp, buckets):
-    """Nested turning groups, biggest circle first (one <g> per circle, 200 deep).
+    """Nested turning groups, biggest circle first (one <g> per circle, 1000 deep).
 
     Group i sits on the tip of arm i-1 (CSS translate) and turns (k_i - k_{i-1}) * 360 * tau(t) degrees
     relative to its parent (CSS rotate, keyframes at the warp's knots with one shared cubic timing curve
