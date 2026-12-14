@@ -444,10 +444,10 @@ The first run builds every design you picked. With `designs: all` that takes abo
 
 ## A new banner on every visit
 
-GitHub caches README images, so to show a different design on every page view, a small server has to pick one each time. [`worker/`](worker/) is that server: a Cloudflare Worker that fits the free plan. It serves the banner and the link buttons, and makes sure a page view's buttons come from the same design as its banner: requests within two seconds of each other count as one page view.
+GitHub caches README images, so to show a different design on every page view, a small server has to pick one each time. [`worker/`](worker/) is that server: a Cloudflare Worker that fits the free plan. It serves the banner and the link buttons, and makes sure a page view's buttons come from the same design as its banner: requests within two seconds of each other count as one page view. It deals the designs like cards: each one once before any repeats, and none again within half a round, so reloading always shows a new one.
 
 1. In [`worker/wrangler.toml`](worker/wrangler.toml), set `USERS` to your GitHub username. Then either point `routes` at your own domain (its DNS must be on Cloudflare), or remove `routes` and set `workers_dev = true`.
-2. Run `cd worker && npx wrangler deploy`.
+2. Run `cd worker && npx wrangler deploy`. If it says your account needs a workers.dev subdomain, register one under Workers & Pages in the Cloudflare dashboard (the Worker's Durable Object needs it, even on your own domain) and run it again.
 3. Set the workflow's `worker` input to the Worker's address (for example `https://nameplate.example.com`), run it, and copy `nameplate/SNIPPET.md` into your README. `rotate` isn't needed.
 
 The Worker reads `nameplate/index.json` from your profile repository, so keep the workflow running. Add `?only=epicycles,lattice` to every URL to pick among some designs only. This repository's own Worker serves `https://nameplate.branca.si/federicobrancasi/dark.svg`.

@@ -62,7 +62,8 @@ export function pick(items, random = Math.random) {
 const safe = file => typeof file === 'string' && FILE_RE.test(file) && !file.split('/').includes('..');
 
 // Remembers the design picked for the current page view of one user's profile, and deals the designs like
-// cards: every design once, in a shuffled order, before any repeats, and never the same one twice in a row.
+// cards: every design once, in a shuffled order, before any repeats, and a design never comes back sooner than
+// half a round later, across rounds too (see deal).
 // The state is kept in the object's storage, so it survives the object being evicted between visits.
 export class Picker {
 	constructor(ctx) {
@@ -76,18 +77,29 @@ export class Picker {
 		const now = Date.now();
 		if (!(s.design && designs.includes(s.design) && now - s.last < gap)) {
 			let deck = s.deck.filter(d => designs.includes(d) && d !== s.design);
-			if (!deck.length) {
-				deck = shuffle(designs);
-				// A new round starts with a different design from the one just shown.
-				if (deck.length > 1 && deck[0] === s.design) [deck[0], deck[1]] = [deck[1], deck[0]];
-			}
+			if (!deck.length) deck = deal(designs, s.recent ?? (s.design ? [s.design] : []));
 			s.design = deck.shift();
 			s.deck = deck;
+			s.recent = [...(s.recent ?? []), s.design].slice(-designs.length);
 		}
 		s.last = now;
 		await this.storage?.put('state', s);
 		return Response.json({ design: s.design });
 	}
+}
+
+// Shuffles a new round so that no design is shown again within `spacing` views of its last showing (recent:
+// the designs shown last, oldest first). With 6 designs a banner never repeats within 3 reloads, so the end of
+// one round and the start of the next don't look like a repeat. A slot always has a design that fits.
+export function deal(designs, recent = [], random = Math.random) {
+	const spacing = Math.max(2, Math.ceil(designs.length / 2));
+	const ago = d => { const i = recent.lastIndexOf(d); return i < 0 ? Infinity : recent.length - i; };
+	const left = shuffle(designs, random), deck = [];
+	while (left.length) {
+		const i = left.findIndex(d => deck.length + ago(d) >= spacing);
+		deck.push(...left.splice(Math.max(i, 0), 1));
+	}
+	return deck;
 }
 
 export function shuffle(items, random = Math.random) {

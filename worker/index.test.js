@@ -1,4 +1,4 @@
-// node --test worker/
+// npm test  (node --test worker/index.test.js)
 // Runs the Worker's fetch handler against a fake raw.githubusercontent.com and an in-memory Durable Object.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -98,6 +98,21 @@ test('every design is shown once before any repeats, never the same twice in a r
 	for (let i = 0; i + DESIGNS.length <= views.length; i += DESIGNS.length) {
 		assert.deepEqual(new Set(views.slice(i, i + DESIGNS.length)).size, DESIGNS.length, `round ${i / DESIGNS.length}: ${views.slice(i, i + DESIGNS.length)}`);
 	}
+});
+
+test('with six designs a banner never comes back within three views, across rounds too', async () => {
+	const designs = ['a', 'b', 'c', 'd', 'e', 'f'], views = [];
+	for (let run = 0; run < 20; run++) {
+		const picker = new Picker({});
+		for (let view = 0; view < designs.length * 10; view++) {
+			at(9_000_000 + view * 5_000);
+			views.push((await (await picker.fetch(new Request('https://picker', { method: 'POST', body: JSON.stringify({ designs, gap: 2000 }) }))).json()).design);
+		}
+		for (let i = 0; i + 3 <= views.length; i++) assert.equal(new Set(views.slice(i, i + 3)).size, 3, `run ${run}: ${views.join('')}`);
+		for (let i = 0; i < views.length; i += designs.length) assert.equal(new Set(views.slice(i, i + designs.length)).size, designs.length);
+		views.length = 0;
+	}
+	Date.now = realNow;
 });
 
 test('shuffle keeps every item', () => {
