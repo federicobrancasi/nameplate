@@ -45,6 +45,8 @@ const env = (extra = {}) => ({ USERS: 'ada', DIR: 'nameplate', PICKER: namespace
 const get = (path, e) => worker.fetch(new Request(`https://nameplate.test${path}`), e);
 const realNow = Date.now;
 const at = ms => { Date.now = () => ms; };
+// Lets background work (index refreshes, fetching a new build's files) finish: the fakes never wait on a timer.
+const settle = () => new Promise(r => setTimeout(r, 0));
 
 test('serves a banner of the requested theme with no-cache headers', async () => {
 	const res = await get('/ada/dark.svg', env());
@@ -132,6 +134,7 @@ test('a quick reload still gets a new design, and its buttons match it', async (
 test('after a quiet spell (object evicted) it serves from its own storage, without asking GitHub', async () => {
 	const e = env();
 	await get('/ada/dark.svg?only=lattice', e);
+	await settle();
 	e.PICKER.evict();
 	const seen = [], real = globalThis.fetch;
 	globalThis.fetch = async (url, init) => { seen.push(url); return real(url, init); };
@@ -139,6 +142,24 @@ test('after a quiet spell (object evicted) it serves from its own storage, witho
 	globalThis.fetch = real;
 	assert.equal(await res.text(), '<svg id="lattice-dark"/>');
 	assert.deepEqual(seen, []);
+});
+
+test('fetches a new build\'s files in the background, before anyone asks for them', async () => {
+	const e = env(), url = 'https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/index.json';
+	at(7_000_000);
+	await get('/ada/dark.svg', e);
+	await settle();
+	const seen = [], real = globalThis.fetch;
+	globalThis.fetch = async (u, init) => { seen.push(u); return real(u, init); };
+	FILES[url] = JSON.stringify({ ...INDEX, version: 'v2' });
+	at(7_000_000 + 301_000);
+	await get('/ada/dark.svg', e);
+	await settle();
+	globalThis.fetch = real;
+	FILES[url] = JSON.stringify(INDEX);
+	Date.now = realNow;
+	const want = DESIGNS.flatMap(d => ['dark', 'light'].flatMap(t => [`${d}/${t}.svg`, `${d}/links/0-${t}.svg`, `${d}/links/1-${t}.svg`]));
+	for (const f of want) assert.ok(seen.includes(`https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/${f}?v=v2`), f);
 });
 
 test('shuffle keeps every item', () => {

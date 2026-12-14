@@ -148,6 +148,10 @@ export class Picker {
 				this.index = { url, body, data, at: Date.now() };
 				if (old?.body !== body) this.storage?.put('index', { url, body, at: this.index.at }, LATER);
 				if (old && old.data?.version !== data.version) this.forget(data.version);
+				if (old?.data?.version !== data.version) {
+					const warming = this.warm(url.slice(0, -'/index.json'.length), data);
+					this.ctx?.waitUntil?.(warming);
+				}
 				return this.index;
 			} catch {
 				if (this.index?.url === url) this.index.at = Date.now(); // keep the old one, and try again later
@@ -170,6 +174,15 @@ export class Picker {
 			this.storage?.put(`file:${key}`, body, LATER);
 		}
 		return body;
+	}
+
+	// Fetches every file of a new build in the background, a few at a time, so no visitor waits for GitHub.
+	async warm(base, index) {
+		if (typeof index.version !== 'string' || !Array.isArray(index.banners)) return;
+		const files = index.banners.flatMap(b => ['dark', 'light'].flatMap(t => [b?.[t], ...(b?.links ?? []).map(l => l?.[t])])).filter(safe);
+		for (let i = 0; i < files.length; i += 4) {
+			await Promise.all(files.slice(i, i + 4).map(f => this.file(base, f, index.version, 86400).catch(() => null)));
+		}
 	}
 
 	async forget(version) {
