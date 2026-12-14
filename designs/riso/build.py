@@ -165,19 +165,33 @@ def png_uri(img, fmt='PNG', **kw):
 
 
 TILE = 320  # px; shown at 160 viewBox units, so it stays sharp on 2x screens
+LINK_TILE = 240  # px; the buttons show the tile at 52/72 of that (~116 px), so this is still sharp on 2x screens
 
 
-def paper_tile(theme):
+def fit_tile(img, px):
+	"""A seamless tile resampled to px x px. It wraps at the edges while resampling, so it stays seamless."""
+	n = img.width
+	if px == n:
+		return img
+	unit = n // math.gcd(n, px)
+	pad = unit * math.ceil(16 / unit)
+	arr = np.asarray(img)
+	big = Image.fromarray(np.pad(arr, ((pad, pad), (pad, pad)) + ((0, 0),) * (arr.ndim - 2), mode='wrap'))
+	cut = pad * px // n
+	return big.resize((px + 2 * cut, px + 2 * cut), Image.LANCZOS).crop((cut, cut, cut + px, cut + px))
+
+
+def paper_tile(theme, px=TILE):
 	rng = np.random.default_rng(7)
 	n = TILE
 	base = np.array(THEMES[theme]['paper'], float)
 	lum = 0.9 * pnoise(n, 28, rng) + 0.7 * pnoise(n, 1.0, rng) + 2.2 * fibers(n, 220, rng)
 	amp = 2.6 if theme == 'light' else 2.4
 	rgb = np.clip(base[None, None, :] + amp * lum[..., None], 0, 255).astype(np.uint8)
-	return png_uri(Image.fromarray(rgb), 'JPEG', quality=88)
+	return png_uri(fit_tile(Image.fromarray(rgb), px), 'JPEG', quality=88)
 
 
-def speckle_tile(theme):
+def speckle_tile(theme, px=TILE):
 	"""Paper-coloured pinholes, grain and mottling laid over the inks: where the ink didn't take."""
 	rng = np.random.default_rng(11)
 	n = TILE
@@ -194,16 +208,16 @@ def speckle_tile(theme):
 	rgba = np.zeros((n, n, 4), np.uint8)
 	rgba[..., :3] = paper
 	rgba[..., 3] = np.clip(a * 255, 0, 255).astype(np.uint8)
-	return png_uri(Image.fromarray(rgba), 'WEBP', quality=70, alpha_quality=60, method=6)
+	return png_uri(fit_tile(Image.fromarray(rgba), px), 'WEBP', quality=70, alpha_quality=60, method=6)
 
 
 _tex_cache = {}
 
 
-def textures(theme):
-	if theme not in _tex_cache:
-		_tex_cache[theme] = (paper_tile(theme), speckle_tile(theme))
-	return _tex_cache[theme]
+def textures(theme, px=TILE):
+	if (theme, px) not in _tex_cache:
+		_tex_cache[theme, px] = (paper_tile(theme, px), speckle_tile(theme, px))
+	return _tex_cache[theme, px]
 
 
 # ---------------------------------------------------------------- halftone
@@ -523,7 +537,7 @@ def link_svg(theme, i, label):
 	x0, y0, h = (Wl - w) / 2, 10, LINK_H - 20
 	cy = y0 + h / 2
 	paper_d = sticker_path(x0, y0, w, h, 12)
-	paper, speck = textures(theme)
+	paper, speck = textures(theme, LINK_TILE)
 	dot = LINK_DOTS[i % len(LINK_DOTS)]
 	rot = LINK_ROTS[i % len(LINK_ROTS)]
 	rot = math.copysign(min(abs(rot), math.degrees(math.asin(5 / (w / 2)))), rot)  # long stickers tilt less, so they stay inside

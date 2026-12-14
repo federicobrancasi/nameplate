@@ -615,11 +615,41 @@ def hex_rgb(h):
 # CSS keyframe tracks (used instead of SMIL: WebKit runs CSS animations reliably inside <img> SVGs)
 # --------------------------------------------------------------------------------------------
 
+_NUM = re.compile(r'-?\d+(?:\.\d+)?')
+
+
+def lean(frames, tol=.03):
+    """The frames without those that the browser's linear interpolation between their neighbours already gives to
+    within tol, in each number's own unit (px, deg, scale): the same motion in far fewer keyframes (a straight run
+    needs only its ends). Frames that differ in more than their numbers are all kept."""
+    if len(frames) < 3 or len({_NUM.sub('#', d) for _, d in frames}) != 1:
+        return frames
+    vals = [[float(x) for x in _NUM.findall(d)] for _, d in frames]
+    keep = [False] * len(frames)
+    keep[0] = keep[-1] = True
+    todo = [(0, len(frames) - 1)]
+    while todo:
+        a, b = todo.pop()
+        ta, tb = frames[a][0], frames[b][0]
+        worst, at = tol, None
+        for k in range(a + 1, b):
+            u = (frames[k][0] - ta) / (tb - ta) if tb > ta else 0.0
+            e = max(abs(va + (vb - va) * u - vk) for va, vb, vk in zip(vals[a], vals[b], vals[k]))
+            if e > worst:
+                worst, at = e, k
+        if at is not None:
+            keep[at] = True
+            todo += [(a, at), (at, b)]
+    return [fr for fr, k in zip(frames, keep) if k]
+
+
 def css_track(name, frames, timing='linear', t0=None, t1=None):
     """frames: [(time s, css declarations)].  Returns CSS for @keyframes plus the .name animation rule."""
     t0 = frames[0][0] if t0 is None else t0
     t1 = frames[-1][0] if t1 is None else t1
     span = max(t1 - t0, 1e-3)
+    if timing == 'linear':
+        frames = lean(frames)
     stops, last = [], -1.0
     for tt, decl in frames:
         p = (tt - t0) / span * 100
@@ -629,7 +659,7 @@ def css_track(name, frames, timing='linear', t0=None, t1=None):
         if p <= last:
             continue
         last = p
-        stops.append(f'{p:.4f}%{{{decl}}}'.replace('.0000%', '%'))
+        stops.append(f'{p:.4f}'.rstrip('0').rstrip('.') + f'%{{{decl}}}')
     return (f'@keyframes {name}{{{"".join(stops)}}}'
             f'.{name}{{animation:{name} {span:.3f}s {timing} {t0:.3f}s both}}')
 
