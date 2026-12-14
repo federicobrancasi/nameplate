@@ -3,7 +3,8 @@
 //
 //   node render.mjs <hero.json> <out dir> [dark,light]
 //
-// <hero.json> holds { data, layout } from build.py. Frames go to <out dir>/<theme>/NNNN.png (8 s at 20 fps).
+// <hero.json> holds { data, layout, scale, size } from build.py. Frames go to <out dir>/<theme>/NNNN.png (8 s at 20 fps), and
+// what build.py sets as vector text over them (the sweep cursor of each frame, the labels) to <out dir>/<theme>/marks.json.
 // The canvas is 2D (no WebGL), so a machine without a GPU renders the same frames, only slower.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,7 +31,7 @@ async function render(theme) {
 	});
 	await page.goto(`${ORIGIN}/index.html`);
 	await page.waitForFunction(() => window.ready === true, null, { timeout: 60000 });
-	const info = await page.evaluate(o => window.S.setup(o), { theme, data: hero.data, layout: hero.layout });
+	const info = await page.evaluate(o => window.S.setup(o), { theme, data: hero.data, layout: hero.layout, scale: hero.scale, size: hero.size });
 	const grab = async t => Buffer.from((await page.evaluate(t => window.S.frame(t), t)).split(',')[1], 'base64');
 	const dir = path.join(outDir, theme);
 	fs.rmSync(dir, { recursive: true, force: true });
@@ -38,6 +39,10 @@ async function render(theme) {
 	const t0 = performance.now();
 	const n = Math.round(info.fps * info.loop);
 	for (let i = 0; i < n; i++) fs.writeFileSync(path.join(dir, `${String(i).padStart(4, '0')}.png`), await grab(i / info.fps));
+	const marks = await page.evaluate(([n, fps]) => ({
+		cursor: Array.from({ length: n }, (_, i) => window.S.cursor(i / fps)), labels: window.S.labels(),
+	}), [n, info.fps]);
+	fs.writeFileSync(path.join(dir, 'marks.json'), JSON.stringify(marks));
 	console.log(`${theme}: rendered in ${((performance.now() - t0) / 1000).toFixed(0)}s (busiest-day label: ${info.busiest?.side ?? 'none'})`);
 	await page.close();
 }

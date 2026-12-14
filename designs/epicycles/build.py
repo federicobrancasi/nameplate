@@ -7,6 +7,11 @@ The banner is one SVG. The name is set in Hershey's single-stroke script, chaine
 (pen-up jumps included), and its Fourier series drawn as a chain of really rotating circles (nested <g>
 elements turned by CSS keyframes) whose last arm is the pen. The role and "before" lines sit under the
 plate. Needs numpy, fontTools and uharfbuzz.
+
+Variants for experiments, through environment variables (with none set, the banner is exactly as shipped):
+NP_CIRCLES (how many circles), NP_DUST and NP_SWARM (also draw the small rings, down to that radius in px),
+NP_LOUPE (the magnification of a round loupe in a corner that shows the pen), NP_NIB=fine (a finer pen) and
+NP_PACK (see PACK below).
 """
 import math
 import os
@@ -44,6 +49,20 @@ NCIRC = 500  # harmonics per side: 1000 circles for every name (the tiniest are 
 M = 8192  # samples per pass
 SLANT = 0.25  # the script leans right; accents follow it
 
+# ---- variants (environment variables; with none set the design builds exactly as shipped) ----------------
+NCIRC = int(os.environ.get("NP_CIRCLES") or 2 * NCIRC) // 2  # total number of circles
+DUST = float(os.environ.get("NP_DUST") or 0)  # also draw rings and arms down to this radius (px), fainter and finer
+SWARM = float(os.environ.get("NP_SWARM") or 0)  # draw every ring down to this radius (px) as a warm glowing swarm
+LOUPE = float(os.environ.get("NP_LOUPE") or 0)  # magnification of a round loupe in a corner that shows the pen
+NIB = os.environ.get("NP_NIB") or ""  # "fine": thinner ink, a soft glow on the fresh ink, a smaller pen
+# Circles that draw nothing share a group, up to this many (one transform list of translate/rotate pairs, each
+# rotate at its own speed). Safari can't draw a chain of one group per circle: WebKit renders nothing nested
+# deeper than ~510 elements, and it maps its paint rect through every rotated group in single precision, which
+# overflows after ~230 groups (each turn can grow the rect up to 1.41x), so the end of the chain and the pen
+# vanish. On as soon as any NP_ variable is set; chains are then kept at most MAX_DEPTH groups deep.
+PACK = int(os.environ.get("NP_PACK") or 128)  # circles that draw nothing share a group: Safari stops drawing past ~500 nested groups
+MAX_DEPTH = 200
+
 SERIF = NP.font("InstrumentSerif", "InstrumentSerif-Regular.ttf")
 SERIF_IT = NP.font("InstrumentSerif", "InstrumentSerif-Italic.ttf")
 MONO = NP.font("GeistMono", "GeistMono[wght].ttf")
@@ -65,10 +84,14 @@ def compute():
     lines = NP.split_two(NAME)
     laid = [hershey.word(g, ln, slant=SLANT) for ln in lines]
     strokes, dots = [], []
-    w0 = laid[0][2]
+    centre = None
     for n, (s, d, w) in enumerate(laid):
-        s = E.merge_close(s) if s else s
-        dx = 0.0 if n == 0 else (w0 - w) / 2 + 4
+        s = E.smooth(E.merge_close(s)) if s else s
+        # Centre every line on the first one by its ink (the script's swashes make advance widths lopsided).
+        xs_line = [x for st in s for x, _ in st] or [w / 2]
+        c = (min(xs_line) + max(xs_line)) / 2
+        centre = c if centre is None else centre
+        dx = centre - c
         dy = 34.0 * n
         strokes += [[(x + dx, y + dy) for x, y in st] for st in s]
         dots += [(x + dx, y + dy) for x, y in d]
@@ -107,40 +130,135 @@ def fmt(v, nd=2):
 
 
 def chain_svg(co):
-    """Nested rotating groups, biggest circle first (one <g> per circle, 1000 deep).
+    """Nested rotating groups, biggest circle first (one <g> per circle, 1000 deep; see PACK).
 
     Group i is the frame of circle i: it sits on the tip of arm i-1 and turns by (k_i - k_{i-1}) turns per
     pass relative to its parent, so that its arm is exactly c_i * exp(i k_i w t) in the page.
     """
     order = sorted((k for k in co if k != 0), key=lambda k: -abs(co[k]))
+    global DUST, SWARM
+    body, css, depth, last = chain_groups(co, order, ring_main, arm_main, joint_main, PACK, "h")
+    while PACK and depth > MAX_DEPTH and (DUST or SWARM):  # too many small rings and arms for Safari: fewer
+        DUST, SWARM = DUST * 1.1, SWARM * 1.1
+        body, css, depth, last = chain_groups(co, order, ring_main, arm_main, joint_main, PACK, "h")
+        print(f"chain too deep for Safari: small rings and arms now from {max(DUST, SWARM):.3f} px")
+    if PACK and depth > MAX_DEPTH:
+        print(f"warning: the chain is {depth} groups deep; Safari may not draw its end")
+    if NIB == "fine":
+        nib = '<circle class="glow" r="7.5"/><circle class="glow" r="3.6"/><circle class="pen" r="2.2"/>'
+    elif SWARM:
+        nib = '<circle class="glow" r="6"/><circle class="pen" r="2.4"/>'
+    else:
+        nib = '<circle class="glow" r="9"/><circle class="pen" r="3.1"/>'
+    if LOUPE:
+        nib += f'<circle class="lf" r="{fmt(LOUPE_R / LOUPE, 2)}"/>'
+    pen = f'<g transform="translate({fmt(last.real, 3)} {fmt(last.imag, 3)})">{nib}</g>'
+    return body + pen + "</g>" * depth, css, co[0], order
+
+
+def ring_main(r):
+    """(class, decimals) of the ring drawn for a circle of radius r, or None."""
+    if r >= 2.2:
+        return ("r1" if r >= 40 else ("r2" if r >= 10 else "r3")), 2
+    if SWARM and r >= SWARM:
+        return f"s{bucket(r, SWARM, 2.2, len(SWARM_STYLE))}", 3
+    if DUST and r >= DUST:
+        return f"u{bucket(r, DUST, 2.2, len(DUST_RINGS))}", 3
+    return None
+
+
+def arm_main(r):
+    """(class, decimals) of the arm drawn for a circle of radius r, or None."""
+    if r >= 1.0:
+        return ("a1" if r >= 10 else ("a2" if r >= 3 else "a3")), 2
+    if DUST and r >= DUST:
+        return f"v{bucket(r, DUST, 1.0, len(DUST_ARMS))}", 3
+    return None
+
+
+def joint_main(n, prev_c):
+    return '<circle class="j" r="1.8"/>' if n > 0 and abs(prev_c) >= 10 else ""
+
+
+def chain_groups(co, order, ring, arm, joint, pack, name):
+    """The open groups of a chain (the caller adds what rides on the last arm and the closing tags).
+
+    Returns (markup, keyframes, number of groups, coefficient of the last circle). With pack > 1, circles
+    that draw nothing share a group, up to `pack` of them: its transform is translate/rotate pairs, one per
+    circle, each rotate turning (k_i - k_{i-1}) times per pass. The first circle of a shared group may still
+    have a ring: rings don't turn, so it is drawn in the previous frame, centred on that arm's tip.
+    """
     parts, css = [], []
     prev_k, prev_c = 0, co[0]
-    for n, k in enumerate(order):
-        c = co[k]
+    i, n, N = 0, 0, len(order)
+    while i < N:
+        j = i
+        if pack > 1 and i > 0 and arm(abs(co[order[i]])) is None:
+            while j + 1 < N and j + 1 - i < pack:
+                j += 1
+                rr = abs(co[order[j]])
+                if ring(rr) or arm(rr):
+                    break
+        c = co[order[j]]
         r = abs(c)
-        dk = k - prev_k
-        tx, ty = prev_c.real, prev_c.imag
-        sign = "" if dk > 0 else "-"
-        css.append(
-            f"@keyframes h{n}{{from{{transform:translate({fmt(tx,3)}px,{fmt(ty,3)}px) rotate(0deg)}}"
-            f"to{{transform:translate({fmt(tx,3)}px,{fmt(ty,3)}px) rotate({sign}360deg)}}}}"
-        )
         inner = []
-        if n > 0 and abs(prev_c) >= 10:
-            inner.append('<circle class="j" r="1.8"/>')
-        if r >= 2.2:
-            rc = "r1" if r >= 40 else ("r2" if r >= 10 else "r3")
-            inner.append(f'<circle class="{rc}" r="{fmt(r)}"/>')
-        if r >= 1.0:
-            ac = "a1" if r >= 10 else ("a2" if r >= 3 else "a3")
-            inner.append(f'<path class="{ac}" d="M0 0L{fmt(c.real, 2)} {fmt(c.imag, 2)}"/>')
-        parts.append(
-            f'<g class="h" transform="translate({fmt(tx, 3)} {fmt(ty, 3)})" '
-            f'style="animation-name:h{n};animation-duration:{P / abs(dk):.7f}s">' + "".join(inner)
-        )
-        prev_k, prev_c = k, c
-    pen = f'<g transform="translate({fmt(prev_c.real, 3)} {fmt(prev_c.imag, 3)})"><circle class="glow" r="9"/><circle class="pen" r="3.1"/></g>'
-    return "".join(parts) + pen + "</g>" * len(order), css, co[0], order
+        if j == i:
+            k = order[i]
+            dk = k - prev_k
+            tx, ty = prev_c.real, prev_c.imag
+            sign = "" if dk > 0 else "-"
+            css.append(
+                f"@keyframes {name}{n}{{from{{transform:translate({fmt(tx,3)}px,{fmt(ty,3)}px) rotate(0deg)}}"
+                f"to{{transform:translate({fmt(tx,3)}px,{fmt(ty,3)}px) rotate({sign}360deg)}}}}"
+            )
+            inner.append(joint(i, prev_c))
+            head = (f'<g class="h" transform="translate({fmt(tx, 3)} {fmt(ty, 3)})" '
+                    f'style="animation-name:{name}{n};animation-duration:{P / abs(dk):.7f}s">')
+        else:
+            first = ring(abs(co[order[i]]))
+            if first:
+                parts.append(f'<circle class="{first[0]}" cx="{fmt(prev_c.real, 3)}" cy="{fmt(prev_c.imag, 3)}" '
+                             f'r="{fmt(abs(co[order[i]]), first[1])}"/>')
+            steps, a, b = [], [], []
+            for m in range(i, j + 1):
+                k = order[m]
+                t = f"translate({fmt(prev_c.real, 3)}px,{fmt(prev_c.imag, 3)}px)"
+                a.append(f"{t} rotate(0deg)")
+                b.append(f"{t} rotate({(k - prev_k) * 360}deg)")
+                steps.append(f"translate({fmt(prev_c.real, 3)} {fmt(prev_c.imag, 3)})")
+                prev_k, prev_c = k, co[k]
+            css.append(f"@keyframes {name}{n}{{from{{transform:{' '.join(a)}}}to{{transform:{' '.join(b)}}}}}")
+            head = f'<g class="h" transform="{" ".join(steps)}" style="animation-name:{name}{n};animation-duration:{P}s">'
+        rc = ring(r)
+        if rc:
+            inner.append(f'<circle class="{rc[0]}" r="{fmt(r, rc[1])}"/>')
+        ac = arm(r)
+        if ac:
+            inner.append(f'<path class="{ac[0]}" d="M0 0L{fmt(c.real, ac[1])} {fmt(c.imag, ac[1])}"/>')
+        parts.append(head + "".join(inner))
+        prev_k, prev_c = order[j], c
+        i, n = j + 1, n + 1
+    return "".join(parts), css, n, prev_c
+
+
+# Rings and arms below the shipped sizes, biggest bucket first: (stroke width, opacity) for NP_DUST, and
+# (stroke width, opacity, how far the colour has turned from the ring's to the accent) for NP_SWARM.
+DUST_RINGS = ((.5, .3), (.42, .28), (.36, .26), (.3, .24))
+DUST_ARMS = ((.45, .32), (.38, .28), (.3, .25))
+SWARM_STYLE = ((.5, .22, .2), (.5, .28, .4), (.55, .34, .6), (.6, .42, .8), (.65, .52, .95), (.7, .62, 1.0))
+
+
+def bucket(r, lo, hi, n):
+    """Which of n buckets (0 = biggest) a radius in [lo, hi) falls in, evenly on a log scale."""
+    b = int(math.log(hi / r) / math.log(hi / lo) * n)
+    return min(n - 1, max(0, b))
+
+
+def mix(a, b, f):
+    """Colour a turned by f (0..1) towards colour b ('#rrggbb')."""
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * f):02x}" for x, y in zip(ca, cb))
 
 
 def pen_positions(co, order):
@@ -156,6 +274,8 @@ def pct(t):
 
 
 COMET_WINDOWS = (("c", 16.0), ("t", 54.0))  # core and tail
+if NIB == "fine":
+    COMET_WINDOWS += (("g", 30.0),)  # and a soft glow under them
 
 
 def simplify(points, eps):
@@ -181,25 +301,31 @@ def simplify(points, eps):
     return sorted(keep)
 
 
-def build_trail(info, p):
-    """Per-stroke paths and the keyframes that draw them in step with the circles."""
+def build_trail(info, p, eps=0.12, nd=1, gap=9.0, windows=COMET_WINDOWS, prefix="", pd=3, rest=0.0):
+    """Per-stroke paths and the keyframes that draw them in step with the circles.
+
+    The loupe (NP_LOUPE) asks for a finer copy: tolerance `eps` and `nd` decimals for the points, a keyframe
+    every `gap` px of ink, `pd` decimals for the times, and its own comet windows and keyframe names.
+    Comets with round caps rest `rest` px clear of the stroke's ends (or their caps show as dots there).
+    """
     ranges = info["ranges"]
     paths, css = [], []
+    unit = 10 ** nd
     for j, (a, b) in enumerate(ranges):
-        full = np.round(p[a : b + 1] * 10) / 10
-        kept = simplify(full, 0.12)
+        full = np.round(p[a : b + 1] * unit) / unit
+        kept = simplify(full, eps)
         idx = [a + i for i in kept]
         pts = full[kept]
         cum = np.concatenate([[0], np.cumsum(np.abs(np.diff(pts)))])
         L = float(cum[-1])
         times = np.array(idx) / M * P
-        d = "M" + f"{fmt(pts[0].real,1)} {fmt(pts[0].imag,1)}" + "L" + " ".join(
-            f"{fmt(q.real, 1)} {fmt(q.imag, 1)}" for q in pts[1:]
+        d = "M" + f"{fmt(pts[0].real,nd)} {fmt(pts[0].imag,nd)}" + "L" + " ".join(
+            f"{fmt(q.real, nd)} {fmt(q.imag, nd)}" for q in pts[1:]
         )
         stops = [0]
         last = 0.0
         for i in range(1, len(idx) - 1):
-            if cum[i] - last >= 9.0:
+            if cum[i] - last >= gap:
                 stops.append(i)
                 last = cum[i]
         stops.append(len(idx) - 1)
@@ -207,26 +333,26 @@ def build_trail(info, p):
         paths.append(dict(d=d, L=L, ta=ta, tb=tb))
 
         # persistent ink: dashoffset = L - s(t); invisible (opacity 0) until the pen arrives
-        kf = [f"0%{{stroke-dashoffset:{fmt(L,1)};opacity:0;animation-timing-function:step-end}}"]
-        kf.append(f"{fmt(pct(ta),3)}%{{stroke-dashoffset:{fmt(L,1)};opacity:1;animation-timing-function:linear}}")
+        kf = [f"0%{{stroke-dashoffset:{fmt(L,nd)};opacity:0;animation-timing-function:step-end}}"]
+        kf.append(f"{fmt(pct(ta),pd)}%{{stroke-dashoffset:{fmt(L,nd)};opacity:1;animation-timing-function:linear}}")
         for i in stops[1:]:
-            kf.append(f"{fmt(pct(times[i]),3)}%{{stroke-dashoffset:{fmt(L-cum[i],1)}}}")
-        kf.append(f"{fmt(pct(T-FADE),3)}%{{stroke-dashoffset:0;opacity:1}}")
+            kf.append(f"{fmt(pct(times[i]),pd)}%{{stroke-dashoffset:{fmt(L-cum[i],nd)}}}")
+        kf.append(f"{fmt(pct(T-FADE),pd)}%{{stroke-dashoffset:0;opacity:1}}")
         kf.append("100%{stroke-dashoffset:0;opacity:0}")
-        css.append(f"@keyframes k{j}{{{''.join(kf)}}}")
+        css.append(f"@keyframes {prefix}k{j}{{{''.join(kf)}}}")
 
         # comets: a window of length w that ends at the pen, dashoffset = w - s(t)
-        for tag, w in COMET_WINDOWS:
+        for tag, w in windows:
             def one(t0):
-                out = [f"{fmt(pct(t0+ta),3)}%{{stroke-dashoffset:{fmt(w,1)};animation-timing-function:linear}}"]
+                out = [f"{fmt(pct(t0+ta),pd)}%{{stroke-dashoffset:{fmt(w,nd)};animation-timing-function:linear}}"]
                 for i in stops[1:]:
-                    out.append(f"{fmt(pct(t0+times[i]),3)}%{{stroke-dashoffset:{fmt(w-cum[i],1)}}}")
-                out.append(f"{fmt(pct(t0+tb+JUMP_TAIL),3)}%{{stroke-dashoffset:{fmt(-L,1)};animation-timing-function:step-end}}")
+                    out.append(f"{fmt(pct(t0+times[i]),pd)}%{{stroke-dashoffset:{fmt(w-cum[i],nd)}}}")
+                out.append(f"{fmt(pct(t0+tb+JUMP_TAIL),pd)}%{{stroke-dashoffset:{fmt(-L-rest,nd)};animation-timing-function:step-end}}")
                 return out
-            ck = [f"0%{{stroke-dashoffset:{fmt(w,1)};animation-timing-function:step-end}}"]
+            ck = [f"0%{{stroke-dashoffset:{fmt(w+rest,nd)};animation-timing-function:step-end}}"]
             ck += one(0.0) + one(P)
-            ck.append(f"100%{{stroke-dashoffset:{fmt(w,1)}}}")
-            css.append(f"@keyframes {tag}{j}{{{''.join(ck)}}}")
+            ck.append(f"100%{{stroke-dashoffset:{fmt(w+rest,nd)}}}")
+            css.append(f"@keyframes {prefix}{tag}{j}{{{''.join(ck)}}}")
     return paths, css
 
 
@@ -319,7 +445,7 @@ def phone_layout(info, total_h):
     return size, top, z, PH_TOP + (room - z * name_h) / 2, min(H, top - 8)
 
 
-def stage_svg(theme, info, chain, origin, paths, trail_css, dots, dots_css):
+def stage_svg(theme, info, chain, origin, paths, trail_css, dots, dots_css, loupe=None):
     c = THEMES[theme]
     ox, oy = origin.real, origin.imag
     vx, vy, vw, vh = 0, 0, W, H
@@ -381,7 +507,7 @@ svg{{overflow:hidden}}
 @media (prefers-reduced-motion:reduce){{
 .h,.ink,.c,.t,.dot,.pg,.sw{{animation:none!important}}
 }}
-"""
+""" + variant_css(theme)
     body = []
     body.append(
         "<defs>"
@@ -453,11 +579,12 @@ svg{{overflow:hidden}}
         )
     for tag, w in COMET_WINDOWS[::-1]:
         for j, pt in enumerate(paths):
-            body.append(
-                f'<path class="{tag}" style="stroke-dasharray:{fmt(w,1)} {fmt(pt["L"]+2*w,1)};stroke-dashoffset:{fmt(w,1)};animation-name:{tag}{j}" d="{pt["d"]}"/>'
-            )
+            for cls in (("g1", "g2", "g3") if tag == "g" else (tag,)):
+                body.append(
+                    f'<path class="{cls}" style="stroke-dasharray:{fmt(w,1)} {fmt(pt["L"]+2*w,1)};stroke-dashoffset:{fmt(w,1)};animation-name:{tag}{j}" d="{pt["d"]}"/>'
+                )
     for n, (dx, dy) in enumerate(dots):
-        body.append(f'<circle class="dot" cx="{fmt(dx,1)}" cy="{fmt(dy,1)}" r="{2.7*k:g}" style="animation-name:d{n}"/>')
+        body.append(f'<circle class="dot" cx="{fmt(dx,1)}" cy="{fmt(dy,1)}" r="{(2.0 if NIB == "fine" else 2.7)*k:g}" style="animation-name:d{n}"/>')
     body.append(chain)
     text = (f'<g class="dk" transform="translate(0 {H + TEXT_GAP})">{desk}</g>' if hd else "") + (
         f'<g class="ph" transform="translate(0 {fmt(p_top, 2)})">{mob}</g>' if hp else "")
@@ -466,9 +593,201 @@ svg{{overflow:hidden}}
     size = f'width="{W}" height="{total_h}" viewBox="0 0 {W} {total_h}"'
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" {size} role="img" aria-label="{label}"><title>{label}</title>'
-        f"<style>{css}</style>" + body[0] + '<g class="pl" clip-path="url(#plate)"><g class="all">' + "".join(body[1:]) + "</g></g>"
+        f"<style>{css}</style>" + body[0] + '<g class="pl" clip-path="url(#plate)"><g class="all">' + "".join(body[1:]) + "</g>"
+        + (loupe_svg(theme, loupe) if loupe else "") + "</g>"
         + text + "</svg>"
     )
+
+
+def variant_css(theme):
+    """Styles for the NP_ variants (empty for the shipped design)."""
+    c = THEMES[theme]
+    out, phone, still = [], [], []
+    if DUST:
+        for i, (w, o) in enumerate(DUST_RINGS):
+            out.append(f".u{i}{{fill:none;stroke:{c['ring']};stroke-width:{w:g};stroke-opacity:{o:g}}}")
+            phone.append(f".u{i}{{stroke-width:{w * 2:g}}}")
+        for i, (w, o) in enumerate(DUST_ARMS):
+            out.append(f".v{i}{{fill:none;stroke:{c['arm']};stroke-width:{w:g};stroke-opacity:{o:g}}}")
+            phone.append(f".v{i}{{stroke-width:{w * 2:g}}}")
+    if SWARM:
+        for i, (w, o, f) in enumerate(SWARM_STYLE):
+            out.append(f".s{i}{{fill:none;stroke:{mix(c['ring'], c['accent'], f)};stroke-width:{w:g};stroke-opacity:{o:g}}}")
+            phone.append(f".s{i}{{stroke-width:{w * 2:g}}}")
+    if NIB == "fine":
+        out.append(
+            ".ink,.gh{stroke-width:1.5}.c{stroke-width:2.2;stroke-linecap:round}.t{stroke-width:1.6;stroke-linecap:round}"
+            f".g1,.g2,.g3{{fill:none;stroke:{c['accent']};stroke-linecap:round;stroke-linejoin:round;"
+            f"animation-duration:{T}s;animation-iteration-count:infinite;animation-timing-function:linear}}"
+            ".g1{stroke-width:11;stroke-opacity:.06}.g2{stroke-width:6.5;stroke-opacity:.1}.g3{stroke-width:3.6;stroke-opacity:.14}"
+        )
+        phone.append(".ink,.gh{stroke-width:2.9}.c{stroke-width:4}.t{stroke-width:3.2}.g1{stroke-width:16}.g2{stroke-width:10}.g3{stroke-width:6}")
+        still.append(".g1,.g2,.g3")
+    if LOUPE:
+        m = LOUPE
+        out.append(
+            f".lbg{{fill:{c['spot']}}}"
+            f".lrim{{fill:none;stroke:{c['ring']};stroke-width:1.2;stroke-opacity:.8}}"
+            f".lrim2{{fill:none;stroke:{c['ring']};stroke-width:.8;stroke-opacity:.22}}"
+            f".lpl{{fill:{c['spot']};stroke:{c['ring']};stroke-width:1;stroke-opacity:.8}}"
+            f".lgh{{fill:none;stroke:{c['ghost']};stroke-width:{4.5 / m:g};stroke-opacity:.16;stroke-linecap:round;stroke-linejoin:round}}"
+            f".lk{{fill:none;stroke:{c['ink']};stroke-width:{4.5 / m:g};stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.95}}"
+            f".lc{{fill:none;stroke:{c['accent']};stroke-width:{6 / m:g};stroke-linecap:butt;stroke-linejoin:round}}"
+            f".lk,.lc{{animation-duration:{T}s;animation-iteration-count:infinite;animation-timing-function:linear}}"
+            f".lpan{{animation:lpan {P}s linear infinite}}"
+            f".lr0,.lr1,.lr2,.lr3{{fill:none;stroke:{c['ring']}}}"
+            f".lr0{{stroke-width:{1 / m:g};stroke-opacity:.44}}.lr1{{stroke-width:{.85 / m:g};stroke-opacity:.38}}"
+            f".lr2{{stroke-width:{.75 / m:g};stroke-opacity:.34}}.lr3{{stroke-width:{.6 / m:g};stroke-opacity:.3}}"
+            f".la0,.la1,.la2{{fill:none;stroke:{c['arm']};stroke-linecap:round}}"
+            f".la0{{stroke-width:{1 / m:g};stroke-opacity:.72}}.la1{{stroke-width:{.85 / m:g};stroke-opacity:.5}}"
+            f".la2{{stroke-width:{.7 / m:g};stroke-opacity:.32}}"
+            f".lj{{fill:{c['arm']};fill-opacity:.75}}"
+            f".lf{{fill:none;stroke:{c['accent']};stroke-width:.7;stroke-opacity:.6}}"
+        )
+        phone.append(".lp,.lf{visibility:hidden}")
+        still.append(".lpan,.lk,.lc")
+    if not out:
+        return ""
+    css = "\n".join(out) + "\n"
+    if phone:
+        css += "@media (max-width:420px){\n" + "".join(phone) + "\n}\n"
+    if still:
+        css += "@media (prefers-reduced-motion:reduce){\n" + ",".join(still) + "{animation:none!important}\n}\n"
+    return css
+
+
+# ---- the loupe (NP_LOUPE) ----------------------------------------------------------
+LOUPE_R, LOUPE_C = 0.0, (0.0, 0.0)  # its radius and centre, set by place_loupe()
+LOUPE_MARGIN = 12  # from the plate's edge to the rim
+LOUPE_PILL = 8  # the "10x" label hangs this far under the rim
+
+
+def place_loupe(info, origin):
+    """Put the loupe in the corner of the plate where it can be biggest without covering the name or a label."""
+    global LOUPE_R, LOUPE_C
+    pts = np.array([complex(x, y) for s in info["strokes"] for x, y in s] + [complex(x, y) for x, y in info["dots"]])
+    ox, oy = origin.real, origin.imag
+    bx = (W - BARW) / 2
+    rects = [  # the HUD: Re, Im, the formula, the caption, the time rule (generous boxes)
+        (W - 62, oy - 24, W - 28, oy + 6), (ox, 18, ox + 34, 42), (20, H - 42, 190, H - 12),
+        (W / 2 - 230, H - 42, W / 2 + 230, H - 12), (bx - 24, H - 58, bx + BARW + 26, H - 42),
+    ]
+
+    def fits(cx, cy, R):
+        if np.min(np.abs(pts - complex(cx, cy))) < R + 18:  # the pen's glow passes along the ink
+            return False
+        for x0, y0, x1, y1 in rects:
+            dx = max(x0 - cx, 0, cx - x1)
+            dy = max(y0 - cy, 0, cy - (y1 + LOUPE_PILL))
+            if math.hypot(dx, dy) < R + 6:
+                return False
+        return True
+
+    m, b = LOUPE_MARGIN, LOUPE_MARGIN + LOUPE_PILL
+    corners = (
+        lambda R: (W - m - R, m + R), lambda R: (W - m - R, H - b - R),  # top right, bottom right
+        lambda R: (m + R, m + R), lambda R: (m + R, H - b - R),  # top left, bottom left
+    )
+    best = None
+    for place in corners:
+        for R in range(66, 35, -1):
+            if fits(*place(R), R):
+                if best is None or R > best[0]:
+                    best = (R, place(R))
+                break
+    if best is None:  # cannot happen with the name kept 113 px from the plate's sides; keep a small one anyway
+        best = (36, corners[0](36))
+    LOUPE_R, LOUPE_C = float(best[0]), best[1]
+
+
+def pan_keys(p, eps):
+    """Sample indices to keep so that linear interpolation in time follows the pen within eps px."""
+    q = np.concatenate([p, p[:1]])
+    keep = {0, len(q) - 1}
+    stack = [(0, len(q) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        f = (np.arange(i + 1, j) - i) / (j - i)
+        err = np.abs(q[i + 1 : j] - (q[i] + (q[j] - q[i]) * f))
+        n = int(np.argmax(err))
+        if err[n] > eps:
+            keep.add(i + 1 + n)
+            stack += [(i, i + 1 + n), (i + 1 + n, j)]
+    return sorted(keep), q
+
+
+def build_loupe(info, co, order, p, dots):
+    """The loupe: the pen's neighbourhood magnified LOUPE times, in a fixed corner of the plate.
+
+    Inside it is a second, packed copy of the chain with finer rings and arms, the ink as a finer copy of the
+    trail, and the pen; all of it is panned by keyframes that follow the pen, so the pen stays at the centre.
+    The pen and the ink sit in the same panned layer, so the pen stays on the ink whatever the pan does.
+    """
+    mag, R = LOUPE, LOUPE_R
+    cx, cy = LOUPE_C
+
+    def ring(r):
+        rl = r * mag
+        if rl < ring_min:
+            return None
+        return ("lr0" if rl >= 40 else "lr1" if rl >= 10 else "lr2" if rl >= 2.2 else "lr3"), 4
+
+    def arm(r):
+        rl = r * mag
+        if rl < arm_min:
+            return None
+        return ("la0" if rl >= 10 else "la1" if rl >= 3 else "la2"), 4
+
+    def joint(i, prev_c):
+        return f'<circle class="lj" r="{fmt(1.3 / mag, 3)}"/>' if i > 0 and abs(prev_c) * mag >= 8 else ""
+
+    # Rings down to a quarter of a px and arms down to 1 px, magnified; fewer if the chain would get too deep.
+    ring_min, arm_min = 0.25, 1.0
+    while True:
+        body, css, depth, last = chain_groups(co, order, ring, arm, joint, max(PACK, 128), "lh")
+        if depth <= MAX_DEPTH:
+            break
+        ring_min, arm_min = ring_min * 1.1, arm_min * 1.1
+    nib = f'<circle class="glow" r="{fmt(9 / mag, 3)}"/><circle class="pen" r="{fmt(3.6 / mag, 3)}"/>'
+    chain = body + f'<g transform="translate({fmt(last.real, 3)} {fmt(last.imag, 3)})">{nib}</g>' + "</g>" * depth
+
+    keys, q = pan_keys(p, 0.01)
+    css.append("@keyframes lpan{" + "".join(
+        f"{fmt(i / M * 100, 4)}%{{transform:translate({fmt(-q[i].real, 3)}px,{fmt(-q[i].imag, 3)}px)}}" for i in keys) + "}")
+
+    paths, trail_css = build_trail(info, p, eps=0.012, nd=2, gap=1.0, windows=(("c", 2.4),), prefix="l", pd=4)
+    css += trail_css
+    ink = ["".join(f'<path class="lgh" d="{pt["d"]}"/>' for pt in paths)]
+    ink += [f'<path class="lk" style="stroke-dasharray:{fmt(pt["L"], 2)} {fmt(pt["L"], 2)};animation-name:lk{j}" d="{pt["d"]}"/>'
+            for j, pt in enumerate(paths)]
+    ink += [f'<path class="lc" style="stroke-dasharray:2.4 {fmt(pt["L"] + 4.8, 2)};stroke-dashoffset:2.4;animation-name:lc{j}" d="{pt["d"]}"/>'
+            for j, pt in enumerate(paths)]
+    ink += [f'<circle class="dot" cx="{fmt(dx, 1)}" cy="{fmt(dy, 1)}" r="2.7" style="animation-name:d{n}"/>' for n, (dx, dy) in enumerate(dots)]
+    body = (
+        f'<clipPath id="lpc"><circle cx="{fmt(cx, 1)}" cy="{fmt(cy, 1)}" r="{fmt(R - .6, 1)}"/></clipPath>'
+        f'<circle class="lbg" cx="{fmt(cx, 1)}" cy="{fmt(cy, 1)}" r="{fmt(R, 1)}"/>'
+        f'<g clip-path="url(#lpc)"><g transform="translate({fmt(cx, 1)} {fmt(cy, 1)}) scale({mag:g})">'
+        f'<g class="lpan">{"".join(ink)}{chain}</g></g></g>'
+        f'<circle class="lrim2" cx="{fmt(cx, 1)}" cy="{fmt(cy, 1)}" r="{fmt(R - 3.5, 1)}"/>'
+        f'<circle class="lrim" cx="{fmt(cx, 1)}" cy="{fmt(cy, 1)}" r="{fmt(R, 1)}"/>'
+    )
+    print(f"loupe: {mag:g}x, radius {R:g} at ({cx:.0f}, {cy:.0f}), rings from {ring_min:.2f} px and arms from "
+          f"{arm_min:.2f} px magnified, {depth} groups deep, {len(keys)} pan keyframes")
+    return dict(body=body, css=css)
+
+
+def loupe_svg(theme, loupe):
+    """The loupe with its "10x" label hanging from the bottom of the rim."""
+    c = THEMES[theme]
+    cx, cy = LOUPE_C
+    t_svg, t_w = runs([(f"{LOUPE:g}×", MONO, 9.5, 0, 0.3, {"wght": 480})])
+    w, h = t_w + 12, 15
+    x, y = cx - w / 2, cy + LOUPE_R - h / 2 + 2
+    pill = (f'<rect class="lpl" x="{fmt(x, 1)}" y="{fmt(y, 1)}" width="{fmt(w, 1)}" height="{h}" rx="7.5"/>'
+            f'<g fill="{c["label"]}" transform="translate({fmt(cx - t_w / 2, 2)} {fmt(y + 10.6, 2)})">{t_svg}</g>')
+    return f'<g class="lp">{loupe["body"]}{pill}</g>'
 
 
 def link_svg(theme, label):
@@ -489,16 +808,22 @@ def link_svg(theme, label):
 def main():
     info = compute()
     co = info["co"]
+    if LOUPE:
+        place_loupe(info, co[0])
     chain, chain_css, origin, order = chain_svg(co)
     p = pen_positions(co, order)
-    paths, trail_css = build_trail(info, p)
+    paths, trail_css = build_trail(info, p, rest=8.0 if NIB == "fine" else 0.0)
     trail_css = trail_css + chain_css
     dots, dots_css = build_dots(info)
+    loupe = build_loupe(info, co, order, p, dots) if LOUPE else None
+    if loupe:
+        trail_css = trail_css + loupe["css"]
     for theme in ("dark", "light"):
-        NP.write(theme, stage_svg(theme, info, chain, origin, paths, trail_css, dots, dots_css))
+        NP.write(theme, stage_svg(theme, info, chain, origin, paths, trail_css, dots, dots_css, loupe))
         for i, link in enumerate(CFG["links"]):
             NP.write_link(i, theme, link_svg(theme, link["label"]))
-    print(f"{NAME}: {len(order)} circles, {len(paths)} strokes, path length {info['length']:.0f}, scale {info['S']:.2f}")
+    print(f"{NAME}: {len(order)} circles, {len(paths)} strokes, path length {info['length']:.0f}, scale {info['S']:.2f}"
+          + (f", {chain.count('class=' + chr(34) + 'h')} groups deep" if PACK else ""))
 
 
 if __name__ == "__main__":

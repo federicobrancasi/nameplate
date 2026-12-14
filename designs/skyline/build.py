@@ -7,12 +7,14 @@ Steps (intermediates in $NAMEPLATE_CACHE; a step is skipped when its inputs have
   1. contributions.py  the calendar, from the public page https://github.com/users/<github>/contributions
                        (no token), cached for the day
   2. this file         the name, role and totals laid out as vector text (nptext), in the original's places
-  3. render.mjs        160 frames per theme of the city, drawn on a 2D canvas in headless Chrome (hero.js); a
-                       soft halo in the page colour sits under the text so it reads over a busy year
+  3. render.mjs        160 frames per theme of the city, drawn on a 2D canvas in headless Chrome (hero.js) at the
+                       size they are shown at (PX); a soft halo in the page colour sits under the text so it reads
+                       over a busy year. The sweep cursor and the labels that fade are left out: they are vector
+                       text too (step 5)
   4. flipbook.py       the loop as a flipbook: the first frame, then small WebP patches of only what changes,
                        switched by CSS step-end animations (one big animated WebP plays in slow motion in Safari)
-  5. this file         one SVG per theme, under the size limit, with the vector text on top, cut to the rows that
-                       show something and shown a little smaller than the original (SCALE)
+  5. this file         one SVG per theme, at the best qualities that keep it under TARGET, with the vector text on
+                       top, cut to the rows that show something and shown a little smaller than the original (SCALE)
   6. this file         one outlined pill button per link and theme (links/<i>-<theme>.svg), as in the original
 """
 import base64
@@ -47,8 +49,18 @@ if not CFG["github"]:
 
 W, H, TOP = 1700, 1160, 22  # the hero canvas; text is laid out in a 1700 x 1100 box moved down by TOP
 FPS, LOOP = 20, 8.0
-MAX_BYTES = 2_950_000  # per theme, under the 3 MB limit
-QUALITIES = (80, 70, 60, 50, 40, 32)  # WebP quality, best first (the original was encoded at 80)
+# Per theme. A banner much heavier than the profile's others (80-280 KB) shows seconds after its link buttons, so
+# the flipbook takes the best qualities that keep it under TARGET; MAX_BYTES is the 3 MB limit's margin.
+TARGET, MAX_BYTES = 780_000, 2_950_000
+# WebP qualities, best first: the first frame, the patches that stay up, and the patches seen only for a moment
+# (flipbook.BRIEF frames), where the motion hides the encoding.
+QUALITIES = ((85, 85, 55), (85, 85, 50), (85, 85, 45), (85, 82, 40), (82, 80, 35), (80, 75, 30))
+# A busy year moves more than TARGET holds even at the lowest qualities. Then, in turn: a picture every other frame
+# (10 fps), and frames drawn at 0.75x and 0.6x the screen's pixels (scaled up by the browser).
+LEVELS = ((1, 1.0), (2, 1.0), (2, 0.75), (2, 0.6))  # (frames per picture, resolution)
+# The dark city's glow fades in steps smaller than flipbook.THRESHOLD: a patch is also due where the picture is this
+# far off on average, or faint blocks of an old glow stay behind.
+DRIFT = {"dark": 1.25}
 
 BSD = NP.font("BigShouldersDisplay", "BigShouldersDisplay[wght].ttf")
 GEIST = NP.font("Geist", "Geist[wght].ttf")
@@ -80,6 +92,16 @@ PHONE_ROLE_MAX, PHONE_HANDLE, PHONE_CAPTION, PHONE_CAPTION_STEP = 66, 52, 56, 50
 # above the fold on a laptop (1440 x 900).
 SCALE = 0.92
 PAD_TOP, PAD_DESK, PAD_PHONE = 24, 16, 18  # canvas px above the first ink, and below the last on a desktop and a phone
+# The frames are drawn at the size they are shown at on a 2x screen in GitHub's 846 px README column, one frame pixel
+# to one screen pixel (and the banner's viewBox is set so they line up): more pixels would only be scaled away by
+# the browser, a fraction of a pixel off would blur the towers' fine hatching.
+VW = round(W / SCALE)  # the viewBox's width
+PX = 2 * 846 / VW  # frame pixels per canvas unit (0.92)
+
+
+def size(res=1.0):
+    """(w, h): the frames' pixels."""
+    return math.ceil(W * PX * res), math.ceil(H * PX * res)
 
 
 def fmt(v):
@@ -215,19 +237,19 @@ def digest(*parts):
     return h.hexdigest()[:16]
 
 
-def render(cal, runs):
+def render(cal, runs, res=1.0):
     """The frames of both themes, unless the ones in the cache were made from the same inputs."""
     halo = [{k: r[k] for k in ("text", "family", "weight", "size", "x", "y", "align", "tracking")}
             for r in runs if r["view"] in ("both", "dk")]
     keep = [[round(v, 1) for v in r["box"]] for r in runs]
-    hero = {"data": cal, "layout": {"halo": halo, "keep": keep}}
+    hero = {"data": cal, "layout": {"halo": halo, "keep": keep}, "scale": PX * res, "size": size(res)}
     key = digest(hero, *(os.path.join(HERE, f) for f in ("hero.js", "index.html", "render.mjs")))
-    out = os.path.join(CACHE, "frames")
+    out = os.path.join(CACHE, "frames" if res == 1 else f"frames-{res:g}")
     stamp = os.path.join(out, "key")
     if os.path.exists(stamp) and open(stamp).read() == key:
         return out
     os.makedirs(out, exist_ok=True)
-    src = os.path.join(CACHE, "hero.json")
+    src = os.path.join(out, "hero.json")
     with open(src, "w", encoding="utf8") as fh:
         json.dump(hero, fh)
     t = time.time()
@@ -238,10 +260,11 @@ def render(cal, runs):
     return out
 
 
-def flipbook(theme, folder, size_of):
-    """(images, patches, meta): the first frame and the patches, at the best quality whose banner fits MAX_BYTES."""
-    key = digest(open(os.path.join(folder, "key")).read(), theme, size_of([], []), QUALITIES,
-                 *(os.path.join(HERE, f) for f in ("build.py", "flipbook.py")))
+def flipbook(theme, cal, runs, folder, size_of):
+    """(images, patches, meta): the first frame and the patches, at the best qualities whose banner fits TARGET
+    (at the first of LEVELS where one does)."""
+    key = digest(open(os.path.join(folder, "key")).read(), theme, size_of([], [], *LEVELS[0]), QUALITIES, LEVELS,
+                 TARGET, DRIFT, *(os.path.join(HERE, f) for f in ("build.py", "flipbook.py")))
     enc = os.path.join(CACHE, f"enc-{theme}")
     stamp = os.path.join(enc, "key")
     if os.path.exists(stamp) and open(stamp).read() == key:
@@ -249,20 +272,31 @@ def flipbook(theme, folder, size_of):
         images = [open(os.path.join(enc, f"{i:04d}.webp"), "rb").read() for i in range(len(meta["patches"]) + 1)]
         return images, meta["patches"], meta
     t = time.time()
-    n = int(FPS * LOOP)
-    src = os.path.join(folder, theme)
-    for scale in (1.0, 0.85, 0.7):
-        patches = [p for p in FB.plan(src, n, scale) if p["off"] > p["k"]]
-        for q in QUALITIES:
-            images = FB.encode(src, patches, q, n, scale)
-            if size_of(images, patches) <= MAX_BYTES:
-                break
-        else:
-            continue
-        break
-    meta = {"q": q, "scale": scale, "patches": patches}
-    print(f"{theme}: first frame + {len(patches)} patches, WebP q{q}" + (f" at {scale:g}x" if scale != 1 else "")
-          + f": {sum(map(len, images)) / 1024:.0f} KB in {time.time() - t:.0f}s")
+    for step, res in LEVELS:
+        src = os.path.join(folder if res == 1 else render(cal, runs, res), theme)
+        patches = FB.plan(src, int(FPS * LOOP), step, DRIFT.get(theme))
+        tried = {}
+
+        def fits(q):
+            if q not in tried:
+                images = FB.encode(src, patches, dict(zip(("first", "lasting", "brief"), q)))
+                tried[q] = images, size_of(images, patches, step, res)
+            return tried[q][1] <= TARGET
+
+        # The best qualities that fit; when even the lowest don't, the next level.
+        q = next(q for q in QUALITIES if fits(q)) if fits(QUALITIES[0]) or fits(QUALITIES[-1]) else None
+        if q:
+            break
+    else:
+        q = QUALITIES[-1]
+    images, nbytes = tried[q]
+    if nbytes > MAX_BYTES:
+        raise SystemExit(f"skyline: {theme}.svg is {nbytes / 1e6:.1f} MB even at WebP q{q}, over the 3 MB limit")
+    patches = [{k: p[k] for k in ("k", "box", "off", "kind", "rects") if k in p} for p in patches]
+    meta = {"q": q, "step": step, "res": res, "patches": patches}
+    print(f"{theme}: first frame + {len(patches)} patches, WebP q{'/'.join(map(str, q))} at {FPS // step} fps, "
+          f"{' x '.join(map(str, size(res)))}: {sum(map(len, images)) / 1024:.0f} KB in {time.time() - t:.0f}s"
+          + ("" if nbytes <= TARGET else f" (over the {TARGET // 1000} KB target)"))
     shutil.rmtree(enc, ignore_errors=True)
     os.makedirs(enc)
     for i, data in enumerate(images):
@@ -276,13 +310,113 @@ def flipbook(theme, folder, size_of):
 
 # ---------------------------------------------------------------- the banner
 
+PATH = re.compile(r"[MLHVQCZ]|-?[\d.]+")
+ARGS = {"M": 2, "L": 2, "H": 1, "V": 1, "Q": 4, "C": 6, "Z": 0}
+
+
+def relative(d):
+    """An outline (absolute M L H V Q C Z, as nptext writes it) in relative commands, to 0.1 canvas px (0.05 px on
+    screen): 40% fewer bytes. The points are rounded first and the steps taken between rounded points, so no error
+    adds up along the outline."""
+    toks = PATH.findall(d)
+    out, prev, i = [], "", 0
+    cx = cy = sx = sy = 0
+    while i < len(toks):
+        cmd = toks[i]
+        i += 1
+        if cmd == "Z":
+            out.append("z")
+            cx, cy, prev = sx, sy, "z"
+            continue
+        n = ARGS[cmd]
+        while i < len(toks) and not toks[i].isalpha():
+            v = [round(float(t) * 10) for t in toks[i:i + n]]
+            i += n
+            if cmd == "H":
+                rel, cx = [v[0] - cx], v[0]
+            elif cmd == "V":
+                rel, cy = [v[0] - cy], v[0]
+            else:
+                rel = [a - (cx if j % 2 == 0 else cy) for j, a in enumerate(v)]
+                cx, cy = v[-2], v[-1]
+            if cmd == "M":
+                sx, sy = cx, cy
+            s = last = ""
+            for a in rel:
+                t = str(a // 10) if a % 10 == 0 else f"{a / 10:.1f}"
+                t = t.replace("0.", ".", 1) if -10 < a < 10 else t  # .5, -.5
+                s += t if not s or t[0] == "-" or (t[0] == "." and "." in last) else " " + t
+                last = t
+            c = cmd.lower()
+            out.append((c if c != prev or c == "m" else "" if s[0] == "-" else " ") + s)
+            prev = "l" if c == "m" else c
+            cmd, n = ("L", 2) if cmd == "M" else (cmd, n)
+    return "".join(out)
+
+
 def paths(runs, colours):
     out = []
     for r in runs:
         d, w, _, _ = text_path(r["font"], r["text"], r["size"], r["tracking"], {"wght": r["weight"]})
         if d:
-            out.append(f'<path fill="{colours[r["fill"]]}" transform="translate({fmt(r["box"][0])} {fmt(r["y"])})" d="{d}"/>')
+            out.append(f'<path fill="{colours[r["fill"]]}" transform="translate({fmt(r["box"][0])} {fmt(r["y"])})" '
+                       f'd="{relative(d)}"/>')
     return "".join(out)
+
+
+CURSOR = {"wght": 500}, 38  # the sweep cursor's date and count: Geist Mono 500 at 38, as hero.js set them
+
+
+def cursor_runs(marks):
+    """[(from frame, to frame, mark)]: the sweep cursor (hero.js's cursor(), one per frame), where it holds still."""
+    out = []
+    for k, m in enumerate(marks):
+        if m:
+            m = {**m, "alpha": round(m["alpha"], 2)}
+        if out and out[-1][2] == m:
+            out[-1][1] = k + 1
+        else:
+            out.append([k, k + 1, m])
+    return [r for r in out if r[2]]
+
+
+def cursor_rows(marks):
+    """[(top, bottom)]: the canvas rows the sweep cursor draws on, over the loop."""
+    var, size = CURSOR
+    ink, rows = {}, []
+    for m in filter(None, marks):
+        if m["text"] not in ink:
+            ink[m["text"]] = ink_rows({"font": MONO, "text": m["text"], "size": size, "tracking": 0,
+                                       "weight": var["wght"], "y": 0})
+        t, b = ink[m["text"]]
+        rows += [(t + m["y"], b + m["y"]), (TOP + m["tick"][1], TOP + m["tick"][2])]
+    return rows
+
+
+def cursor_marks(theme, marks, anim):
+    """(defs, marks): the sweep cursor as vector glyphs over the flipbook, each glyph outlined once in <defs> and
+    placed with <use>; a picture of it changed almost every frame and was a fifth of the flipbook's bytes."""
+    var, size = CURSOR
+    runs = cursor_runs(marks)
+    chars = sorted({ch for _, _, m in runs for ch in m["text"] if not ch.isspace()})
+    names = [c for c in "abcdeghijklmnopqrsuvwxyzABCDEGHIJKLMNOPQRSUVWXYZ"] + [f"g{i}" for i in range(len(chars))]
+    ids = dict(zip(chars, names))  # one letter each (f, F and t are the first frame, its pattern and the tick)
+    defs = "".join(f'<path id="{ids[ch]}" d="{relative(text_path(MONO, ch, size, 0, var)[0])}"/>' for ch in chars)
+    if runs:
+        defs += f'<path id="t" d="M0 0v24" fill="none" stroke="{THEMES[theme]["accent"]}" stroke-width="2"/>'
+    out = []
+    for k0, k1, m in runs:
+        text = m["text"]
+        x0 = m["x"] - measure(MONO, text, size, 0, var) if m["align"] == "right" else m["x"]
+        at = lambda i: measure(MONO, text[:i], size, 0, var) if i else 0
+        inner = (f'<use href="#t" x="{fmt(m["tick"][0] - x0)}" y="{fmt(m["tick"][1] - m["y"])}"/>'
+                 + "".join(f'<use href="#{ids[ch]}"' + (f' x="{fmt(at(i))}"' if i else "") + "/>"
+                           for i, ch in enumerate(text) if ch in ids))
+        if m["alpha"] < 1:
+            inner = f'<g opacity="{m["alpha"]:g}">{inner}</g>'
+        out.append(f'<g class="p" style="animation-name:{anim(k0, k1)}" '
+                   f'transform="translate({fmt(x0)} {fmt(m["y"])})">{inner}</g>')
+    return defs, f'<g fill="{THEMES[theme]["ink"]}">{"".join(out)}</g>' if out else ""
 
 
 def label(cal):
@@ -301,7 +435,7 @@ def label(cal):
 
 
 def pct(frame):
-    return f"{min(100.0, frame / (FPS * LOOP) * 100):.3f}".rstrip("0").rstrip(".")
+    return f"{min(100.0, frame / (FPS * LOOP) * 100):.2f}".rstrip("0").rstrip(".")
 
 
 def frame_rows(folder, theme):
@@ -319,8 +453,8 @@ def frame_rows(folder, theme):
 
     with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
         on = np.logical_or.reduce(list(pool.map(one, range(int(FPS * LOOP)))))
-    ys = np.nonzero(on)[0]
-    rows = [int(ys[0]), int(ys[-1]) + 1] if len(ys) else [TOP, TOP]
+    ys = np.nonzero(on)[0] / PX  # frame pixels to canvas rows
+    rows = [math.floor(ys[0]), math.ceil(ys[-1] + 1 / PX)] if len(ys) else [TOP, TOP]
     json.dump({"key": key, "rows": rows}, open(cache, "w"))
     return rows
 
@@ -342,7 +476,9 @@ def ink_rows(r):
 def crop(runs, folder):
     """(y0, y1): the canvas rows the banner shows, the same in both themes: from a little above the first ink to
     just below the last, on a desktop and on a phone (each shows its own lines)."""
-    rows = [frame_rows(folder, theme) for theme in THEMES]
+    mark = marks(folder)
+    rows = ([frame_rows(folder, theme) for theme in THEMES] + cursor_rows(mark["cursor"])
+            + [ink_rows(r) for r, _ in label_runs(mark["labels"])])
     ink = {r["view"]: [] for r in runs}
     for r in runs:
         ink[r["view"]].append(ink_rows(r))
@@ -352,46 +488,111 @@ def crop(runs, folder):
     return max(0, math.floor(top - PAD_TOP)), min(H, math.ceil(y1))
 
 
-def banner(theme, runs, cal, images, patches, rows, scale=1.0):
+def marks(folder):
+    """{"cursor": the sweep cursor of each frame, "labels": the busiest day's label and the legend's last line}, from
+    hero.js (the same in both themes)."""
+    return json.load(open(os.path.join(folder, "dark", "marks.json")))
+
+
+def label_runs(labels):
+    """The labels' text as vector runs, each with its fade."""
+    out = [(run(labels["legend"]["text"], MONO, 400, 38, labels["legend"]["x"], labels["legend"]["y"], "muted"),
+            labels["legend"]["fade"])]
+    b = labels.get("busiest")
+    if b:
+        out += [(run(b["rest"]["text"], MONO, 400, 38, b["rest"]["x"], b["rest"]["y"], "muted"), b["fade"]),
+                (run(b["num"]["text"], MONO, 500, 38, b["num"]["x"], b["num"]["y"], "ink"), b["fade"])]
+    return out
+
+
+def label_marks(theme, labels, css):
+    """The labels as vector text and lines, faded in and out by CSS as hero.js faded them."""
+    c = THEMES[theme]
+    fades = {}
+    for r, stops in label_runs(labels):
+        fades.setdefault(json.dumps(stops), []).append(paths([r], c))
+    b = labels.get("busiest")
+    if b and (b["ring"] or b["lead"]):
+        line = f'fill="none" stroke="{c["ink"]}" stroke-opacity=".75" stroke-width="1.5"'
+        if b["ring"]:
+            x, y, radius = b["ring"]
+            fades[json.dumps(b["fade"])].insert(0, f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="{radius}" {line}/>')
+        if b["lead"]:
+            (x0, y0), (_, y1), (x1, _) = b["lead"]
+            fades[json.dumps(b["fade"])].insert(0, f'<path d="M{fmt(x0)} {fmt(y0)}V{fmt(y1)}H{fmt(x1)}" {line}/>')
+    out = []
+    for i, (stops, parts) in enumerate(fades.items()):
+        css.append(f"@keyframes l{i}{{" + "".join(f"{pct(t * FPS)}%{{opacity:{a:g}}}" for t, a in json.loads(stops)) + "}")
+        out.append(f'<g class="q" style="animation-name:l{i}">{"".join(parts)}</g>')
+    return "".join(out)
+
+
+def banner(theme, runs, cal, images, patches, rows, mark, step=1, res=1.0):
     c = THEMES[theme]
     lab = NP.esc(label(cal))
     both = [r for r in runs if r["view"] == "both"]
     dk = [r for r in runs if r["view"] == "dk"]
     ph = [r for r in runs if r["view"] == "ph"]
     # Each patch shows from its frame until later patches have covered it (a quarter frame more, so no gap
-    # can open between the two) or the loop ends. With reduced motion only the first frame shows.
-    keys, css, imgs = {}, [], []
-    b64 = lambda data: base64.b64encode(data).decode("ascii")
-    if images:
-        imgs.append(f'<image width="{W}" height="{H}" href="data:image/webp;base64,{b64(images[0])}"/>')
-    for p, data in zip(patches, images[1:]):
-        span = (pct(p["k"]), pct(p["off"] + 0.25))
+    # can open between the two) or the loop ends. With reduced motion only the first frame shows. (No keyframe at
+    # 0%: the opacity:0 in the style holds until the first one.)
+    keys, css = {}, []
+
+    def anim(on, off):
+        span = (pct(on), pct(off))
         if span not in keys:
             keys[span] = f"a{len(keys)}"
-            on, off = span
-            css.append(f"@keyframes {keys[span]}{{0%{{opacity:0}}{on}%{{opacity:1}}"
-                       + (f"{off}%{{opacity:0}}}}" if float(off) < 100 else "100%{opacity:1}}"))
-        x0, y0, x1, y1 = (v / scale for v in p["box"])
-        imgs.append(f'<image class="p" style="animation-name:{keys[span]}" x="{fmt(x0)}" y="{fmt(y0)}" '
-                    f'width="{fmt(x1 - x0)}" height="{fmt(y1 - y0)}" href="data:image/webp;base64,{b64(data)}"/>')
+            css.append(f"@keyframes {keys[span]}{{{span[0]}%{{opacity:1}}"
+                       + (f"{span[1]}%{{opacity:0}}}}" if float(span[1]) < 100 else "100%{opacity:1}}"))
+        return keys[span]
+
+    defs, cur = cursor_marks(theme, [mark["cursor"][k - k % step] for k in range(len(mark["cursor"]))], anim)
+    cur += label_marks(theme, mark["labels"], css)
+    # The flipbook is drawn in the frames' pixels, scaled up to the canvas.
+    w, h = size(res)
+    b64 = lambda data: base64.b64encode(data).decode("ascii")
+    imgs = [f'<g class="b" transform="scale({1 / (PX * res):.8g})">']
+    if images:
+        imgs.append(f'<image id="f" width="{w}" height="{h}" href="data:image/webp;base64,{b64(images[0])}"/>')
+    for p, data in zip(patches, images[1:]):
+        a = anim(p["k"], p["off"] + 0.25)
+        if p["kind"] == "first":  # where the picture is the first frame's again: the first frame, as a pattern
+            d, at = "", (0, 0)
+            for x0, y0, x1, y1 in p["rects"]:
+                d += (f"m{x0 - at[0]} {y0 - at[1]}" if d else f"M{x0} {y0}") + f"h{x1 - x0}v{y1 - y0}h{x0 - x1}z"
+                at = (x0, y0)
+            imgs.append(f'<path style="animation-name:{a}" fill="url(#F)" d="{d}"/>')
+            continue
+        x0, y0, x1, y1 = p["box"]
+        imgs.append(f'<image style="animation-name:{a}" x="{x0}" y="{y0}" width="{x1 - x0}" '
+                    f'height="{y1 - y0}" href="data:image/webp;base64,{b64(data)}"/>')
+    imgs.append("</g>")
+    if any(p["kind"] == "first" for p in patches):
+        defs += f'<pattern id="F" patternUnits="userSpaceOnUse" width="{w}" height="{h}"><use href="#f"/></pattern>'
+    # .p: the cursor's marks; .b>*+*: the flipbook's patches (all but its first frame); .q: the labels' fades.
     style = (
-        f".p{{opacity:0;animation-duration:{LOOP:g}s;animation-timing-function:step-end;animation-iteration-count:infinite}}"
+        f".p,.b>*+*{{opacity:0;animation-duration:{LOOP:g}s;animation-timing-function:step-end;"
+        "animation-iteration-count:infinite}"
+        f".q{{animation:{LOOP:g}s linear infinite}}"
         + "".join(css)
         + ".ph{visibility:hidden}"
         f"@media (max-width:{PHONE}px){{.dk{{visibility:hidden}}.ph{{visibility:visible}}}}"
-        "@media (prefers-reduced-motion:reduce){.p{animation:none}}"
+        "@media (prefers-reduced-motion:reduce){.p,.b>*+*,.q{animation:none}}"
     )
     # The phone's larger lines have no halo in the frames, so they carry a thin one of their own.
     halo = f'stroke="{c["bg"]}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"'
+    # The view starts on a whole frame pixel, so at 846 px on a 2x screen each one is a screen pixel.
     y0, y1 = rows
-    vw = round(W / SCALE)
-    vx = (W - vw) / 2
+    vx, vy = -round((VW - W) / 2 * PX) / PX, round(y0 * PX) / PX
+    vb = f"{vx:.6g} {vy:.6g} {VW} {y1 - y0}"
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W // 2}" height="{round(W / 2 * (y1 - y0) / vw)}" '
-        f'viewBox="{fmt(vx)} {y0} {vw} {y1 - y0}" role="img" aria-label="{lab}"><title>{lab}</title><style>{style}</style>'
-        f'<rect x="{fmt(vx)}" y="{y0}" width="{vw}" height="{y1 - y0}" fill="{c["bg"]}"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W // 2}" height="{round(W / 2 * (y1 - y0) / VW)}" '
+        f'viewBox="{vb}" role="img" aria-label="{lab}"><title>{lab}</title><style>{style}</style>'
+        + (f"<defs>{defs}</defs>" if defs else "")
+        + f'<rect x="{vx:.6g}" y="{vy:.6g}" width="{VW}" height="{y1 - y0}" fill="{c["bg"]}"/>'
         + "".join(imgs)
         + f'<g transform="translate(0 {TOP})">'
+        + cur
         + paths(both, c)
         + f'<g class="dk">{paths(dk, c)}</g>'
         + f'<g class="ph" {halo}>{paths(ph, c)}</g>'
@@ -461,15 +662,17 @@ def main():
     runs, name_size = layout(cal)
     folder = render(cal, runs)
     rows = crop(runs, folder)
+    mark = marks(folder)
     for theme in THEMES:
-        def size_of(images, patches):
-            return len(banner(theme, runs, cal, images, patches, rows).encode())
-        images, patches, meta = flipbook(theme, folder, size_of)
-        svg = banner(theme, runs, cal, images, patches, rows, meta["scale"])
+        def size_of(images, patches, step, res):
+            return len(banner(theme, runs, cal, images, patches, rows, mark, step, res).encode())
+        images, patches, meta = flipbook(theme, cal, runs, folder, size_of)
+        svg = banner(theme, runs, cal, images, patches, rows, mark, meta["step"], meta["res"])
         NP.write(theme, svg)
         for i, link in enumerate(CFG["links"]):
             NP.write_link(i, theme, chip_svg(theme, link["label"]))
-        print(f"{theme}: {len(svg) / 1024:.0f} KB (WebP q{meta['q']}, {meta['scale']:g}x, {len(patches)} patches)")
+        print(f"{theme}: {len(svg) / 1024:.0f} KB (WebP q{'/'.join(map(str, meta['q']))}, "
+              f"{len(patches)} patches)")
     print(f"@{cal['user']}: {cal['total']:,} contributions, busiest {cal['busiest'] and cal['busiest']['date']}; "
           f"name at {name_size:.0f} px; done in {time.time() - t0:.0f}s")
 

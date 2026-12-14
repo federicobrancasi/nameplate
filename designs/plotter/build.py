@@ -16,9 +16,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
 from sheet import (BASE_CSS, LINK_MAX_W, _noise, angle_dim, anim, arrowhead, ellipse_d, f, fit_notes, fit_phone, glyph,
-                   hex_rgb, ink_extent, layout_word, link_arrow, link_doc, link_label, name_rows, num, pen_tracks,
-                   PenTimeline, bisector, detail_scale, pick_arc, pick_vertex, poly_d, poly_len, scale_label, stroke_d,
-                   stroke_points, svg_doc, text_strokes, title, title_block, webp_uri, word_width)
+                   hex_rgb, ink_extent, layout_word, link_arrow, link_delay, link_doc, link_label, name_rows, num,
+                   pen_tracks, PenTimeline, bisector, detail_scale, pick_arc, pick_vertex, poly_d, poly_len,
+                   scale_label, stroke_d, stroke_points, svg_doc, text_strokes, title, title_block, webp_uri,
+                   word_width)
 
 CFG = NP.config()
 
@@ -417,9 +418,10 @@ def hero(theme, rows_at, S, notes, phone, pcap, HH):
 # Link buttons
 # --------------------------------------------------------------------------------------------
 
-def link_tag(theme, label):
+def link_tag(theme, label, delay):
     """A link button: a hang tag cut from the same paper (eyelet, inner border, the label in capitals, ↗).
-    Static, so the links read at once. 48 px tall; the width follows the label."""
+    It drops onto its hook at `delay` (a 6 px slide down and a fade, .4 s), as the plotter lifts its pen off the
+    finished name, and then rests. 48 px tall; the width follows the label."""
     t = THEMES[theme]
     p = t['paper']
     cap0, h, ch = 12.5, 48, 11
@@ -438,17 +440,20 @@ def link_tag(theme, label):
             f'stroke-width="1.3"/></g>')
     defs = (f'<linearGradient id="tp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{p["c0"]}"/>'
             f'<stop offset="1" stop-color="{p["c1"]}"/></linearGradient>')
-    return link_doc(w, h, defs, body, label)
+    css = ('@keyframes hang{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}'
+           f'.tag{{animation:hang .4s cubic-bezier(.2,.8,.2,1) {delay:.3f}s both}}')
+    return link_doc(w, h, defs, f'<g class="tag">{body}</g>', label, css)
 
 
 def main():
     rows_at, S = name_layout()
     notes, phone, pcap, HH = notes_layout()
+    n = len(CFG['links'])
     for th in THEMES:
         svg, info = hero(th, rows_at, S, notes, phone, pcap, HH)
         NP.write(th, svg)
         for i, link in enumerate(CFG['links']):
-            NP.write_link(i, th, link_tag(th, link['label']))
+            NP.write_link(i, th, link_tag(th, link['label'], link_delay(info['name_end'], i, n)))
         print(f'{th}: {len(svg) // 1024} KB (paper {info["paper_kb"]} KB), name ends {info["name_end"]:.2f}s, parked {info["park"]:.2f}s')
     print(f'{CFG["name"]}: rows {[r for r, _ in rows_at]}, scale {S:.3f}, sheet 860x{HH}')
 

@@ -8,7 +8,7 @@ export const W = 1700, H = 1160, FPS = 20, LOOP = 8;
 const TOP = 22; // content is laid out in a 1700 x 1100 box, moved down by TOP
 const MIN_SCALE = 24; // a quiet year stays low: the tallest column stands for at least this many contributions
 
-let D, L, theme, ctx, glow, gctx, halo, cols, byDay, P, pal, busiest, scaleMax, tag;
+let D, L, theme, ctx, glow, gctx, halo, cols, byDay, P, pal, busiest, scaleMax, tag, S = 1;
 
 const DEG = Math.PI / 180;
 const TH = 18 * DEG, PH = 32 * DEG;
@@ -45,17 +45,20 @@ const PALETTES = {
 	},
 };
 
-// o: { theme, data (contributions.py), layout: { halo: [text runs under the vector text], keep: [[x0, y0, x1, y1]] } }
+// o: { theme, data (contributions.py), layout: { halo: [text runs under the vector text], keep: [[x0, y0, x1, y1]] },
+//      scale: frame pixels per canvas unit (1 when not given), size: [w, h] of the frames in pixels }
 export function setup(o) {
 	D = o.data;
 	L = o.layout ?? { halo: [], keep: [] };
 	theme = o.theme ?? 'dark';
 	pal = PALETTES[theme];
+	S = o.scale ?? 1;
+	const [w, h] = o.size ?? [Math.ceil(W * S), Math.ceil(H * S)];
 	const cv = document.getElementById('c');
-	cv.width = W; cv.height = H;
+	cv.width = w; cv.height = h;
 	ctx = cv.getContext('2d');
 	glow = document.createElement('canvas');
-	glow.width = W; glow.height = H;
+	glow.width = w; glow.height = h;
 	gctx = glow.getContext('2d');
 
 	// Fit the weeks x 7 calendar between L and R; its front-left corner sits at y = BOTTOM.
@@ -100,6 +103,8 @@ function poly(g, pts) {
 	g.closePath();
 }
 
+// Draw in canvas units, moved down by dy, onto the frame's pixels.
+const at = (g, dy = 0) => g.setTransform(S, 0, 0, S, 0, S * dy);
 const hits = (a, b, m = 0) => a[0] < b[2] + m && b[0] < a[2] + m && a[1] < b[3] + m && b[1] < a[3] + m;
 const clear = (box, m = 14) => !L.keep.some(k => hits(box, k, m));
 
@@ -107,16 +112,16 @@ const clear = (box, m = 14) => !L.keep.some(k => hits(box, k, m));
 function haloLayer() {
 	if (!L.halo.length) return null;
 	const cv = document.createElement('canvas');
-	cv.width = W; cv.height = H;
+	cv.width = ctx.canvas.width; cv.height = ctx.canvas.height;
 	const g = cv.getContext('2d');
-	g.setTransform(1, 0, 0, 1, 0, TOP);
+	at(g, TOP);
 	g.textBaseline = 'alphabetic';
 	g.lineJoin = 'round';
 	for (const r of L.halo) {
 		g.font = `${r.weight} ${r.size}px ${r.family}`;
 		g.letterSpacing = `${r.tracking ?? 0}px`;
 		g.textAlign = r.align ?? 'left';
-		g.filter = `blur(${Math.max(3, r.size * 0.05).toFixed(1)}px)`;
+		g.filter = `blur(${(Math.max(3, r.size * 0.05) * S).toFixed(2)}px)`;
 		g.fillStyle = g.strokeStyle = rgb(pal.bg);
 		g.lineWidth = Math.max(8, r.size * 0.2);
 		for (let k = 0; k < 2; k++) { g.strokeText(r.text, r.x, r.y); g.fillText(r.text, r.x, r.y); }
@@ -169,7 +174,10 @@ function hatch(g, pts, color, step, slope) {
 	g.lineWidth = 0.9;
 	g.beginPath();
 	const span = (xb - xa) * slope;
-	for (let k = ya - Math.abs(span) - step; k < yb + Math.abs(span); k += step) { g.moveTo(xa, k); g.lineTo(xb, k + span); }
+	// The lines sit on a grid fixed to the canvas, not to the face: a rising column only uncovers more of them, so
+	// a frame changes just the column's top and the flipbook stays small.
+	const k0 = xa * slope + Math.floor((ya - Math.abs(span) - step - xa * slope) / step) * step;
+	for (let k = k0; k < yb + Math.abs(span); k += step) { g.moveTo(xa, k); g.lineTo(xb, k + span); }
 	g.stroke();
 	g.restore();
 }
@@ -349,47 +357,45 @@ function placeBusiest() {
 	return null;
 }
 
-function annotate(g, t) {
-	const ink = pal.ink, muted = pal.muted;
-	g.textBaseline = 'alphabetic';
-	// Sweep cursor: a tick under the front edge at the column being lit, with its date and count.
+const sweepAlpha = t => (t < SWEEP0 ? 0 : clamp((t - SWEEP0) / 0.15) * (1 - clamp((t - 6.75) / 0.35)));
+
+// Sweep cursor: a tick under the front edge at the column being lit, with its date and count. It changes almost
+// every frame, so it is not drawn here: build.py sets it as vector text over the frames (as a picture it was a
+// fifth of the flipbook). In canvas px (y moved down by TOP); null when it doesn't show.
+export function cursor(t) {
+	t = ((t % LOOP) + LOOP) % LOOP;
+	const alpha = sweepAlpha(t);
 	let cur = null;
 	if (t >= SWEEP0) for (const col of byDay) if ((col.count > 0 || D.total === 0) && t >= sweepStart(col)) cur = col;
-	const sweepA = t < SWEEP0 ? 0 : clamp((t - SWEEP0) / 0.15) * (1 - clamp((t - 6.75) / 0.35));
-	const holdA = 1 - clamp((t - (DRAIN0 - 0.25)) / 0.25) + clamp((t - 7.0) / 0.4);
-	const axisA = clamp(1 - sweepA);
-	if (cur && sweepA > 0.01) {
-		const c = P.c;
-		const [x, y] = proj((cur.week + 0.5) * c, 0, 7 * c);
-		g.strokeStyle = rgb(pal.accent, sweepA);
-		g.lineWidth = 2;
-		g.beginPath(); g.moveTo(x, y + 6); g.lineTo(x, y + 30); g.stroke();
-		g.font = '500 38px GeistMono';
-		const right = x > 420;
-		g.textAlign = right ? 'right' : 'left';
-		g.fillStyle = rgb(ink, sweepA);
-		const lbl = `${WD[cur.weekday]} ${fmtDate(cur.date, false)} · ${cur.count}`;
-		g.fillText(lbl, x + (right ? 10 : -10), y + 66);
-	}
-	// Busiest day, on the tallest tower.
-	if (tag && holdA > 0.01) {
+	if (!cur || alpha <= 0.01) return null;
+	const [x, y] = proj((cur.week + 0.5) * P.c, 0, 7 * P.c);
+	const right = x > 420;
+	return {
+		alpha, tick: [x, y + 6, y + 30],
+		text: `${WD[cur.weekday]} ${fmtDate(cur.date, false)} · ${cur.count}`,
+		x: x + (right ? 10 : -10), y: y + 66, align: right ? 'right' : 'left',
+	};
+}
+
+// The busiest day's label (a ring on the tallest tower, a leader up to the top row, the date and count) and the
+// legend's last line, which makes way for the sweep cursor. They only fade in and out, so they are not drawn here
+// either: build.py sets them as vector text with CSS fades. In canvas px (y moved down by TOP); fades are
+// [[time (s), opacity], ...].
+export function labels() {
+	const hold = [[0, 1], [DRAIN0 - 0.25, 1], [DRAIN0, 0], [7.0, 0], [7.4, 1], [LOOP, 1]];
+	const away = [[0, 1], [SWEEP0, 1], [SWEEP0 + 0.15, 0], [6.75, 0], [7.1, 1], [LOOP, 1]];
+	const out = { legend: { text: '1 column = 1 day', x: 80, y: 1086, fade: away } };
+	if (tag) {
 		const { x, y, ly, lx } = tag;
-		g.strokeStyle = rgb(ink, 0.75 * holdA);
-		g.lineWidth = 1.5;
-		if (tag.ring) { g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.stroke(); }
-		if (tag.lead) {
-			const dx = tag.side === 'left' ? -22 : 22;
-			g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x, ly); g.lineTo(x + dx, ly); g.stroke();
-		}
-		g.textAlign = 'left';
-		g.font = '400 38px GeistMono';
-		g.fillStyle = rgb(muted, holdA);
-		g.fillText(tag.rest, lx, ly + 13);
-		g.font = '500 38px GeistMono';
-		g.fillStyle = rgb(ink, holdA);
-		g.fillText(tag.num, lx + tag.rw + tag.sw, ly + 13);
+		out.busiest = {
+			ring: tag.ring ? [x, y, 9] : null,
+			lead: tag.lead ? [[x, y - 10], [x, ly], [x + (tag.side === 'left' ? -22 : 22), ly]] : null,
+			rest: { text: tag.rest, x: lx, y: ly + 13 },
+			num: { text: tag.num, x: lx + tag.rw + tag.sw, y: ly + 13 },
+			fade: hold,
+		};
 	}
-	return axisA;
+	return out;
 }
 
 export function frame(t) {
@@ -398,10 +404,12 @@ export function frame(t) {
 	g.globalCompositeOperation = 'source-over';
 	g.setTransform(1, 0, 0, 1, 0, 0);
 	g.fillStyle = rgb(pal.bg);
-	g.fillRect(0, 0, W, H);
-	gctx.clearRect(0, 0, W, H);
-	g.setTransform(1, 0, 0, 1, 0, TOP);
-	const sweepA = t < SWEEP0 ? 0 : clamp((t - SWEEP0) / 0.15) * (1 - clamp((t - 6.75) / 0.35));
+	g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+	gctx.setTransform(1, 0, 0, 1, 0, 0);
+	gctx.clearRect(0, 0, glow.width, glow.height);
+	at(gctx);
+	at(g, TOP);
+	const sweepA = sweepAlpha(t);
 	if (pal.glow) reflections(g, t);
 	floor(g, clamp(1 - sweepA), t);
 
@@ -415,23 +423,17 @@ export function frame(t) {
 	}
 
 	if (pal.glow) {
+		g.setTransform(1, 0, 0, 1, 0, S * TOP);
 		g.globalCompositeOperation = 'lighter';
-		g.filter = 'blur(22px)'; g.globalAlpha = 0.5; g.drawImage(glow, 0, 0);
-		g.filter = 'blur(6px)'; g.globalAlpha = 0.55; g.drawImage(glow, 0, 0);
+		g.filter = `blur(${22 * S}px)`; g.globalAlpha = 0.5; g.drawImage(glow, 0, 0);
+		g.filter = `blur(${6 * S}px)`; g.globalAlpha = 0.55; g.drawImage(glow, 0, 0);
 		g.filter = 'none'; g.globalAlpha = 1;
 		g.globalCompositeOperation = 'source-over';
+		at(g, TOP);
 	}
 	if (halo) {
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		g.drawImage(halo, 0, 0);
-		g.setTransform(1, 0, 0, 1, 0, TOP);
 	}
-	// The one line of the legend that is not vector text: it makes way for the sweep cursor.
-	g.textBaseline = 'alphabetic';
-	g.textAlign = 'left';
-	g.font = '400 38px GeistMono';
-	g.fillStyle = rgb(pal.muted, clamp(1 - sweepA));
-	g.fillText('1 column = 1 day', 80, 1086);
-	annotate(g, t);
 	return document.getElementById('c').toDataURL('image/png');
 }

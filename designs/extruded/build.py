@@ -21,9 +21,10 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nameplate as NP
 from sheet import (BASE_CSS, LINK_MAX_W, _noise, angle_dim, anim, arrowhead, bisector, ellipse_d, f, fit_notes,
-                   fit_phone, glyph, hex_rgb, ink_extent, layout_word, link_arrow, link_doc, link_label, name_rows, num,
-                   pen_tracks, pick_arc, pick_vertex, PenTimeline, poly_d, poly_len, scale_label, stems, stroke_d,
-                   stroke_points, svg_doc, text_strokes, title, title_block, webp_uri, word_width, DETAIL_SCALES)
+                   fit_phone, glyph, hex_rgb, ink_extent, layout_word, link_arrow, link_delay, link_doc, link_label,
+                   name_rows, num, pen_tracks, pick_arc, pick_vertex, PenTimeline, poly_d, poly_len, scale_label, stems,
+                   stroke_d, stroke_points, svg_doc, text_strokes, title, title_block, webp_uri, word_width,
+                   DETAIL_SCALES)
 
 CFG = NP.config()
 
@@ -450,17 +451,18 @@ def hero(theme, rows_at, S, notes, phone, pcap, HH):
     css.append(f'@media (max-width:520px){{.phone{{visibility:visible}}{hide}{{visibility:hidden}}}}')
     css.append('@media (prefers-reduced-motion:reduce){*{animation:none!important}.lay{opacity:1}.pen{visibility:hidden}}')
     svg = svg_doc(W, HH, ''.join(defs), ''.join(css), ''.join(body), title(CFG))
-    return svg, dict(name_end=T_NAME, ext_end=T_EXT + D_EXT, paper_kb=nbytes // 1024)
+    return svg, dict(name_end=T_NAME, ext_start=T_EXT, ext_end=T_EXT + D_EXT, paper_kb=nbytes // 1024)
 
 
 # --------------------------------------------------------------------------------------------
 # Link buttons: small extruded plates, like the name
 # --------------------------------------------------------------------------------------------
 
-def link_plate(theme, label):
+def link_plate(theme, label, delay):
     """A link button: a rounded plate extruded five layers up and to the right, the label in capitals and a ↗ in
     the cutter's colour on its face. 52 px tall, with a little air on top so the row keeps its distance from the sheet;
-    the width follows the label."""
+    the width follows the label. It arrives with the name's extrusion: at `delay` the flat plate fades in (.2 s) and
+    its layers slide out up and to the right on the name's curve (.4 s), then it rests."""
     t = THEMES[theme]
     cap0, h, pad = 12.5, 52, 22
     nl, st = 5, (1.1, -1.1)
@@ -478,26 +480,34 @@ def link_plate(theme, label):
                 f'Q{f(xa)} {f(ya)} {f(xa + 4)} {f(ya)}Z')
 
     body = []
+    css = [f'@keyframes fade{{from{{opacity:0}}to{{opacity:1}}}}.plate{{animation:fade .2s ease-out {delay:.3f}s both}}']
     for kk in range(nl, -1, -1):
         wall, contour = layer_colors(t, kk * NL / nl) if kk else (t['face'], t['ink'])
         sw = 1.4 if kk == 0 else (1.1 if kk == nl else .8)
         if kk == nl:
             contour = t['ink2']
-        body.append(f'<path d="{rect(st[0] * kk, st[1] * kk)}" fill="{wall}" stroke="{contour}" stroke-width="{sw}"/>')
+        cls = ''
+        if kk:
+            # the layer starts under the face and slides out to where it is drawn
+            css.append(f'@keyframes x{kk}{{from{{transform:translate({f(-st[0] * kk)}px,{f(-st[1] * kk)}px)}}to{{transform:none}}}}'
+                       f'.x{kk}{{animation:x{kk} .4s cubic-bezier(.16,.84,.3,1) {delay + .08 + .012 * kk:.3f}s both}}')
+            cls = f' class="x{kk}"'
+        body.append(f'<path{cls} d="{rect(st[0] * kk, st[1] * kk)}" fill="{wall}" stroke="{contour}" stroke-width="{sw}"/>')
     body.append(f'<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{poly_d(tl)}" stroke="{t["ink"]}" '
                 f'stroke-width="{f(1.6 * cap / cap0)}"/><path d="{link_arrow(x0 + pad + tw + 12, cy)}" '
                 f'stroke="{t["cut"]}" stroke-width="1.4"/></g>')
-    return link_doc(w, h, '', ''.join(body), label)
+    return link_doc(w, h, '', f'<g class="plate">{"".join(body)}</g>', label, ''.join(css))
 
 
 def main():
     rows_at, S = name_layout()
     notes, phone, pcap, HH = notes_layout(S)
+    n = len(CFG['links'])
     for th in THEMES:
         svg, info = hero(th, rows_at, S, notes, phone, pcap, HH)
         NP.write(th, svg)
         for i, link in enumerate(CFG['links']):
-            NP.write_link(i, th, link_plate(th, link['label']))
+            NP.write_link(i, th, link_plate(th, link['label'], link_delay(info['ext_start'], i, n)))
         print(f'{th}: {len(svg) // 1024} KB (film {info["paper_kb"]} KB), name ends {info["name_end"]:.2f}s, extruded {info["ext_end"]:.2f}s')
     print(f'{CFG["name"]}: rows {[r for r, _ in rows_at]}, scale {S:.3f}, sheet 860x{HH}')
 

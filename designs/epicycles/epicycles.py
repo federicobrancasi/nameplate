@@ -20,6 +20,67 @@ def merge_close(strokes, eps=0.6):
     return out
 
 
+def smooth(strokes, step=0.12, corner=95.0):
+    """Turn the font's polylines into smooth pen curves (centripetal Catmull-Rom through its points).
+
+    The Hershey script stores each letter as a few straight segments, so loops look faceted when drawn
+    large. The spline passes through every original point; turns sharper than `corner` degrees (real cusps,
+    like the top of an r) stay sharp. `step` is the sampling distance in font units.
+    """
+    def turn(a, b, c):
+        u = (b[0] - a[0], b[1] - a[1])
+        v = (c[0] - b[0], c[1] - b[1])
+        nu, nv = math.hypot(*u), math.hypot(*v)
+        if nu < 1e-9 or nv < 1e-9:
+            return 0.0
+        cos = max(-1.0, min(1.0, (u[0] * v[0] + u[1] * v[1]) / (nu * nv)))
+        return math.degrees(math.acos(cos))
+
+    def spline(pts):
+        if len(pts) < 3:
+            return [tuple(p) for p in pts]
+        P = np.asarray(pts, float)
+        P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+        out = [tuple(P[1])]
+        for i in range(1, len(P) - 2):
+            p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+            t0 = 0.0
+            t1 = t0 + max(np.linalg.norm(p1 - p0), 1e-6) ** 0.5
+            t2 = t1 + max(np.linalg.norm(p2 - p1), 1e-6) ** 0.5
+            t3 = t2 + max(np.linalg.norm(p3 - p2), 1e-6) ** 0.5
+            n = max(2, int(math.ceil(np.linalg.norm(p2 - p1) / step)))
+            for t in np.linspace(t1, t2, n + 1)[1:]:
+                a1 = (t1 - t) / (t1 - t0) * p0 + (t - t0) / (t1 - t0) * p1
+                a2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2
+                a3 = (t3 - t) / (t3 - t2) * p2 + (t - t2) / (t3 - t2) * p3
+                b1 = (t2 - t) / (t2 - t0) * a1 + (t - t0) / (t2 - t0) * a2
+                b2 = (t3 - t) / (t3 - t1) * a2 + (t - t1) / (t3 - t1) * a3
+                c = (t2 - t) / (t2 - t1) * b1 + (t - t1) / (t2 - t1) * b2
+                out.append((float(c[0]), float(c[1])))
+        return out
+
+    result = []
+    for s in strokes:
+        pts = [p for i, p in enumerate(s) if i == 0 or math.dist(p, s[i - 1]) > 1e-9]
+        if len(pts) < 3:
+            result.append(list(pts))
+            continue
+        pieces, cur = [], [pts[0]]
+        for i in range(1, len(pts) - 1):
+            cur.append(pts[i])
+            if turn(pts[i - 1], pts[i], pts[i + 1]) > corner:
+                pieces.append(cur)
+                cur = [pts[i]]
+        cur.append(pts[-1])
+        pieces.append(cur)
+        out = []
+        for piece in pieces:
+            sp = spline(piece)
+            out.extend(sp if not out else sp[1:])
+        result.append(out)
+    return result
+
+
 def resample(pts, step):
     """Equidistant points along a polyline (including both ends)."""
     pts = np.asarray(pts, float)

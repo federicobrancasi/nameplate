@@ -768,6 +768,13 @@ def title_block(t, bx0, by0, bx1, by1, tbt, cfg, sheet_no, grid_sw=1.1):
 # --------------------------------------------------------------------------------------------
 
 LINK_MAX_W = 300  # widest a button may be (px)
+LINK_STEP, LINK_SPAN = .12, .6  # buttons arrive .12 s apart, the last at most .6 s after the first
+
+
+def link_delay(t0, i, n):
+    """When button i of n starts to arrive, in s after the page loads. GitHub loads every README image at once, so
+    the buttons run on the banner's clock: the first at t0 (as the name completes), the others a little after it."""
+    return t0 + i * min(LINK_STEP, LINK_SPAN / max(n - 1, 1))
 
 
 def link_label(label, x, cy, cap, track, room, wx=.8, min_scale=.8):
@@ -796,8 +803,10 @@ def link_arrow(ax, ay):
     return f'M{f(ax)} {f(ay + 5)}L{f(ax + 10)} {f(ay - 5)}M{f(ax + 3)} {f(ay - 5)}H{f(ax + 10)}V{f(ay + 2)}'
 
 
-def link_doc(w, h, defs, body, label):
-    """A link button as a standalone SVG of w x h px."""
+def link_doc(w, h, defs, body, label, css=''):
+    """A link button as a standalone SVG of w x h px. `css` animates its arrival (fill-mode both, ending in the
+    final look); with reduced motion the button shows its final look from the start."""
     t = NP.esc(label)
+    style = f'<style>{css}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>' if css else ''
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
-            f'aria-label="{t}"><title>{t}</title>' + (f'<defs>{defs}</defs>' if defs else '') + f'{body}</svg>')
+            f'aria-label="{t}"><title>{t}</title>' + (f'<defs>{defs}</defs>' if defs else '') + f'{style}{body}</svg>')

@@ -30,6 +30,26 @@ function allowed(env, user) {
 	return list.includes('*') || list.includes(user.toLowerCase());
 }
 
+// index.json from the edge cache, refreshed in the background (stale-while-revalidate) once it is older than
+// `ttl` seconds, so no visitor waits for GitHub. Only the very first request ever fetches it in line.
+async function indexJson(url, key, ttl, ctx) {
+	const cache = typeof caches !== 'undefined' ? caches.default : null;
+	const refresh = async () => {
+		const res = await fetch(url, { cf: { cacheTtl: 0 } });
+		if (!res.ok) return null;
+		const body = await res.text();
+		try { JSON.parse(body); } catch { return null; }
+		if (cache) await cache.put(key, new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=31536000', 'x-fetched': String(Date.now()) } }));
+		return body;
+	};
+	const hit = cache ? await cache.match(key) : null;
+	if (hit) {
+		if (Date.now() - Number(hit.headers.get('x-fetched') ?? 0) > ttl * 1000) ctx?.waitUntil?.(refresh().catch(() => {}));
+		return hit.text();
+	}
+	return refresh();
+}
+
 async function cached(url, ttl) {
 	// Cache GitHub's files at the edge for `ttl` seconds; the response to GitHub is never cached.
 	return fetch(url, { cf: { cacheTtl: ttl, cacheEverything: true } });
@@ -41,23 +61,42 @@ export function pick(items, random = Math.random) {
 
 const safe = file => typeof file === 'string' && FILE_RE.test(file) && !file.split('/').includes('..');
 
-// Remembers the design picked for the current page view of one user's profile.
+// Remembers the design picked for the current page view of one user's profile, and deals the designs like
+// cards: every design once, in a shuffled order, before any repeats, and never the same one twice in a row.
+// The state is kept in the object's storage, so it survives the object being evicted between visits.
 export class Picker {
-	constructor() {
-		this.design = null;
-		this.last = 0;
+	constructor(ctx) {
+		this.storage = ctx?.storage ?? null;
+		this.state = null;
 	}
 
 	async fetch(request) {
 		const { designs, gap } = await request.json();
+		const s = this.state ??= (await this.storage?.get('state')) ?? { design: null, last: 0, deck: [] };
 		const now = Date.now();
-		if (!(this.design && designs.includes(this.design) && now - this.last < gap)) {
-			const pool = designs.length > 1 ? designs.filter(d => d !== this.design) : designs;
-			this.design = pick(pool);
+		if (!(s.design && designs.includes(s.design) && now - s.last < gap)) {
+			let deck = s.deck.filter(d => designs.includes(d) && d !== s.design);
+			if (!deck.length) {
+				deck = shuffle(designs);
+				// A new round starts with a different design from the one just shown.
+				if (deck.length > 1 && deck[0] === s.design) [deck[0], deck[1]] = [deck[1], deck[0]];
+			}
+			s.design = deck.shift();
+			s.deck = deck;
 		}
-		this.last = now;
-		return Response.json({ design: this.design });
+		s.last = now;
+		await this.storage?.put('state', s);
+		return Response.json({ design: s.design });
 	}
+}
+
+export function shuffle(items, random = Math.random) {
+	const a = [...items];
+	for (let i = a.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[a[i], a[j]] = [a[j], a[i]];
+	}
+	return a;
 }
 
 async function choose(env, user, designs) {
@@ -71,7 +110,7 @@ async function choose(env, user, designs) {
 }
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const url = new URL(request.url);
 		if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'GET only');
 		if (url.pathname === '/' || url.pathname === '') {
@@ -85,10 +124,10 @@ export default {
 
 		const dir = (env.DIR || 'nameplate').replace(/^\/+|\/+$/g, '');
 		const base = `${RAW}/${user}/${user}/HEAD/${dir}`;
-		const res = await cached(`${base}/index.json`, Number(env.INDEX_TTL ?? 300));
-		if (!res.ok) return text(404, `No ${dir}/index.json in github.com/${user}/${user}`);
-		let index;
-		try { index = await res.json(); } catch { return text(502, 'index.json is not valid JSON'); }
+		const key = new Request(new URL(`/__index/${user.toLowerCase()}/${dir}`, request.url));
+		const indexText = await indexJson(`${base}/index.json`, key, Number(env.INDEX_TTL ?? 300), ctx);
+		if (indexText === null) return text(404, `No ${dir}/index.json in github.com/${user}/${user}`);
+		const index = JSON.parse(indexText);
 
 		const i = linkIndex === undefined ? null : Number(linkIndex);
 		const fileOf = b => (i === null ? b?.[theme] : b?.links?.[i]?.[theme]);
@@ -105,7 +144,7 @@ export default {
 		const file = fileOf(banner);
 		// The edge cache is keyed on the build's version, so a new build is served as soon as GitHub has it.
 		const v = typeof index.version === 'string' ? `?v=${encodeURIComponent(index.version)}` : '';
-		const img = await cached(`${base}/${file}${v}`, Number(env.BANNER_TTL ?? 3600));
+		const img = await cached(`${base}/${file}${v}`, Number(env.BANNER_TTL ?? (v ? 86400 : 300)));
 		if (!img.ok) return text(502, `Could not load ${file}`);
 		// Buffer it so the response has a Content-Length (image proxies such as GitHub's Camo prefer one).
 		const body = await img.arrayBuffer();

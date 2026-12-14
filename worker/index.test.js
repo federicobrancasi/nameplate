@@ -2,7 +2,7 @@
 // Runs the Worker's fetch handler against a fake raw.githubusercontent.com and an in-memory Durable Object.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import worker, { Picker, pick } from './src/index.js';
+import worker, { Picker, pick, shuffle } from './src/index.js';
 
 const DESIGNS = ['epicycles', 'lattice', 'riso'];
 const INDEX = {
@@ -21,16 +21,23 @@ for (const d of DESIGNS) for (const t of ['dark', 'light']) {
 }
 globalThis.fetch = async url => { url = url.replace(/\?v=[\w-]+$/, ''); return FILES[url] !== undefined ? new Response(FILES[url]) : new Response('404', { status: 404 }); };
 
-// A stand-in for the Durable Object namespace: one Picker per name, like Cloudflare's.
+// A stand-in for the Durable Object namespace: one Picker per name, like Cloudflare's, each with its own
+// storage. evict() drops the objects (as Cloudflare does when they're idle) but keeps their storage.
 function namespace() {
-	const objects = new Map();
+	const objects = new Map(), stores = new Map();
+	const storage = id => {
+		if (!stores.has(id)) stores.set(id, new Map());
+		const m = stores.get(id);
+		return { get: async k => structuredClone(m.get(k)), put: async (k, v) => { m.set(k, structuredClone(v)); } };
+	};
 	return {
 		idFromName: name => name,
 		get: id => {
-			if (!objects.has(id)) objects.set(id, new Picker());
+			if (!objects.has(id)) objects.set(id, new Picker({ storage: storage(id) }));
 			const obj = objects.get(id);
 			return { fetch: (url, init) => obj.fetch(new Request(url, init)) };
 		},
+		evict: () => objects.clear(),
 	};
 }
 const env = (extra = {}) => ({ USERS: 'ada', DIR: 'nameplate', PICKER: namespace(), GAP_MS: '2000', ...extra });
@@ -76,6 +83,25 @@ test('a new page view (after a pause) gets a different design', async () => {
 		previous = design;
 	}
 	Date.now = realNow;
+});
+
+test('every design is shown once before any repeats, never the same twice in a row', async () => {
+	const e = env();
+	const views = [];
+	for (let view = 0; view < DESIGNS.length * 8; view++) {
+		at(5_000_000 + view * 5_000);
+		views.push((await get('/ada/dark.svg', e)).headers.get('x-nameplate-design'));
+		if (view % 7 === 3) e.PICKER.evict();
+	}
+	Date.now = realNow;
+	for (let i = 1; i < views.length; i++) assert.notEqual(views[i], views[i - 1], `view ${i} repeats`);
+	for (let i = 0; i + DESIGNS.length <= views.length; i += DESIGNS.length) {
+		assert.deepEqual(new Set(views.slice(i, i + DESIGNS.length)).size, DESIGNS.length, `round ${i / DESIGNS.length}: ${views.slice(i, i + DESIGNS.length)}`);
+	}
+});
+
+test('shuffle keeps every item', () => {
+	assert.deepEqual(shuffle(['a', 'b', 'c', 'd']).sort(), ['a', 'b', 'c', 'd']);
 });
 
 test('links that arrive before the banner still match it', async () => {

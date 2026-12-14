@@ -9,19 +9,28 @@ One loop of T seconds, in four phases:
 Pen time tau (one pass = 1) runs at b(t) / (P1 * Z(t)^ALPHA): slow motion when close, so the pen keeps
 about the same speed on screen at every zoom. tau(t) is stored as a few knots joined by cubic
 Hermite pieces, written as CSS cubic-bezier(1/3, y1, 2/3, y2) timing functions (x(s) = s for those
-control points, so the browser's curve is the Hermite cubic); everything else (camera, ink, comet) is
-sampled from that same tau(t), so the machine, the ink and the camera agree.
+control points, so the browser's curve is the Hermite cubic); everything else (the chain's clock, camera, ink,
+comet) is sampled from that same tau(t), so the machine, the ink and the camera agree.
 The SVG shows the loop from LEAD seconds before the dive (one shared negative animation-delay), so a
 visitor first sees the finished name. The closing jump always takes the same share of pen time (CLOSE_FRAC,
 "Federico / Brancasi"'s), so every name gets the same loop and the same dive.
+The dive's depth is ZMAX (NP_ZMAX in the environment, default 120). Everything that grows on screen with the
+zoom (pen, ink width, comet) is scaled so it reaches the same size at ZMAX as it does at 120x.
 """
 import math
+import os
 
 import numpy as np
 
 _trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy < 2 has only trapz
 
-ZMAX = 120.0
+ZMAX = float(os.environ.get("NP_ZMAX") or 120.0)
+if not 10.0 <= ZMAX <= 10000.0:
+    raise SystemExit(f"NP_ZMAX must be between 10 and 10000 (got {ZMAX:g})")
+GROW = math.log(120.0) / math.log(ZMAX)  # on-screen growth exponents were tuned for a 120x dive
+# graph paper: (level, square size in plate px, opacity, lowest zoom it is drawn at); a finer level only when the dive shows it
+GRID = [(1, 100.0, 0.30, None), (2, 10.0, 0.22, 1.7), (3, 1.0, 0.16, 9.0), (4, 0.1, 0.13, 90.0), (5, 0.01, 0.11, 900.0), (6, 0.001, 0.1, 9000.0)]
+GRID = [g for g in GRID if g[0] <= 3 or g[1] * ZMAX >= 20]
 ALPHA = 1.0
 P1 = 9.0  # seconds per pass at 1x
 DA = 7.0  # pull-back
@@ -35,6 +44,7 @@ SIGMA = 0.16  # camera smoothing (s)
 ROLL = -30.0  # camera roll at the deepest zoom (deg); it unwinds to 0 at 1x
 LEAD = 2.0  # the loop is shown starting this many seconds before the dive (on the finished name)
 CAM_TOL = 0.45  # px: camera keyframes reproduce the intended pen screen position this well
+TS = 1e4  # the chain's clock --t runs at TS per pass (see timer_css)
 
 
 def ease(u):
@@ -71,23 +81,58 @@ def smooth(a, b, x):
 
 
 def buckets(radii):
-    """Octave buckets of circle radius (radii are sorted biggest first along the chain)."""
+    """Octave buckets of circle radius (radii are sorted biggest first along the chain).
+
+    Each octave fades in on its own size, so even the tiniest circles appear only once they are a pixel or two
+    on screen (bucket 0 holds radii 1/256 to 1/128 px; smaller ones get negative ids, named n1, n2, ...)."""
     def of(r):
-        return max(0, int(math.floor(math.log2(r))) + 8)  # >= 0
+        return int(math.floor(math.log2(max(r, 1e-12)))) + 8
     ids = sorted({of(r) for r in radii}, reverse=True)
     return dict(of=of, ids=ids, rep={b: 2 ** (b - 8 + 0.5) for b in ids})
 
 
-def arm_alpha(rho):
-    """Opacity of an arm whose on-screen length is rho px (relative to the theme's arm alpha)."""
+def bname(b):
+    return f"{b}" if b >= 0 else f"n{-b}"
+
+
+def sb_levels():
+    """Scale-bar powers of ten (plate px, as exponents) that the dive needs: 100 px down to the deepest."""
+    return list(range(2, int(math.floor(math.log10(SB_MAX / ZMAX) + 1e-9)) - 1, -1))
+
+
+def nd_for(z):
+    """Decimals that keep a plate coordinate within ~0.05 screen px at zoom z."""
+    return 1 if z < 1.6 else (2 if z < 14 else (3 if z < 140 else (4 if z < 1400 else 5)))
+
+
+ARM_IN, RING_IN = (1.5, 5.0), (2.5, 9.0)  # on-screen radius (px) over which arms and rings fade in
+
+
+def fade(z):
+    """Scale of the fade-in sizes at zoom z: 1 up to 120x; a deeper dive shrinks them to half at ZMAX, so its
+    tiniest circles appear from under a pixel close up, while the plate at 1x looks as it does with a 120x dive."""
+    z = np.asarray(z, float)
+    if ZMAX <= 120:
+        return np.ones_like(z)
+    return 1 - 0.5 * np.clip(np.log(np.maximum(z, 1e-9) / 120) / math.log(ZMAX / 120), 0, 1)
+
+
+TAIL_A = 0.4  # opacity of an arm as long as the fade-in start; shorter ones fade with the square root of their length
+
+
+def arm_alpha(rho, f=1.0):
+    """Opacity of an arm whose on-screen length is rho px (relative to the theme's arm alpha); f scales the fade-in.
+    Arms shorter than the fade-in keep a faint TAIL_A * sqrt(rho / fade-in start): the hundreds of sub-pixel arms at
+    the end of the chain then still show the way to the pen."""
     rho = np.asarray(rho, float)
-    return smooth(1.5, 5.0, rho) * (1 - 0.68 * smooth(220, 1800, rho))
+    tail = TAIL_A * np.sqrt(np.clip(rho / (ARM_IN[0] * f), 0, 1))
+    return np.maximum(smooth(ARM_IN[0] * f, ARM_IN[1] * f, rho), tail) * (1 - 0.68 * smooth(220, 1800, rho))
 
 
-def ring_extra(rho):
+def ring_extra(rho, f=1.0):
     """A ring is fainter than its arm: ring alpha = arm alpha * ring_extra (<= 1)."""
     rho = np.asarray(rho, float)
-    return smooth(2.5, 9.0, rho) * (1 - 0.78 * smooth(150, 1400, rho))
+    return smooth(RING_IN[0] * f, RING_IN[1] * f, rho) * (1 - 0.78 * smooth(150, 1400, rho))
 
 
 def mix(c1, c2, f):
@@ -325,13 +370,12 @@ class Warp:
 
     def grid_boxes(self):
         boxes = {1: (0.0, 0.0, float(self.W), float(self.H))}
-        for lvl, zmin in ((2, 1.7), (3, 9.0)):
+        for lvl, s, _, zmin in GRID[1:]:
             idx = np.where(self.cz >= zmin)[0]
             if len(idx) == 0:
                 boxes[lvl] = None
                 continue
             x0, y0, x1, y1 = self.window(idx)
-            s = 10.0 if lvl == 2 else 1.0
             boxes[lvl] = (
                 math.floor(x0.min() / s) * s - s, math.floor(y0.min() / s) * s - s,
                 math.ceil(x1.max() / s) * s + s, math.ceil(y1.max() / s) * s + s,
@@ -363,23 +407,28 @@ class Warp:
         c = np.append(c, self.cc[0])
         th = np.append(self.cth[idx], self.cth[0])
         css = []
+        nc = max(4, math.ceil(math.log10(ZMAX * 10)))  # the camera centre to ~0.05 screen px at the deepest zoom
         cam = [
-            f"translate({fmt(W / 2, 1)}px,{fmt(H / 2, 1)}px) scale({fmt(zz, 5)}) rotate({fmt(a, 3)}deg) translate({fmt(-cc.real, 4)}px,{fmt(-cc.imag, 4)}px)"
+            f"translate({fmt(W / 2, 1)}px,{fmt(H / 2, 1)}px) scale({fmt(zz, 5)}) rotate({fmt(a, 3)}deg) translate({fmt(-cc.real, nc)}px,{fmt(-cc.imag, nc)}px)"
             for zz, cc, a in zip(z, c, th)
         ]
         css.append(self._kf("cam", t, cam, "transform"))
-        css.append(self._kf("pm", t, [fmt(zz ** -0.82, 5) for zz in z], "scale"))
-        css.append(self._kf("iw", t, [fmt(2.1 * zz ** -0.9, 5) for zz in z], "stroke-width"))
-        css.append(self._kf("cw", t, [fmt(2.9 * zz ** -0.9, 5) for zz in z], "stroke-width"))
-        css.append(self._kf("iwm", t, [fmt(4.4 * zz ** -0.9, 5) for zz in z], "stroke-width"))
-        css.append(self._kf("cwm", t, [fmt(6.0 * zz ** -0.9, 5) for zz in z], "stroke-width"))
+        # the pen grows on screen as Z^0.18 and the strokes as Z^0.1 at 120x; a deeper dive reaches the same size at ZMAX
+        nw = 5 if ZMAX <= 120 else 7
+        ep, ew = -(1 - 0.18 * GROW), -(1 - 0.1 * GROW)
+        css.append(self._kf("pm", t, [fmt(zz ** ep, nw) for zz in z], "scale"))
+        css.append(self._kf("cs", t, [fmt(1 / zz, 8) for zz in z], "--s"))  # the chain's line width, 1 / zoom
+        css.append(self._kf("iw", t, [fmt(2.1 * zz ** ew, nw) for zz in z], "stroke-width"))
+        css.append(self._kf("cw", t, [fmt(2.9 * zz ** ew, nw) for zz in z], "stroke-width"))
+        css.append(self._kf("iwm", t, [fmt(4.4 * zz ** ew, nw) for zz in z], "stroke-width"))
+        css.append(self._kf("cwm", t, [fmt(6.0 * zz ** ew, nw) for zz in z], "stroke-width"))
         st = self.slow_times()
         sz = self.Z(st)
         fd = list(self.ink_alpha(st))
         fd[-1] = 0.0
         css.append(self._kf("fd", st, [fmt(v, 3) for v in fd], "opacity"))
         g = smooth(1.03, 1.8, sz)
-        for lvl, s, base in ((1, 100.0, 0.30), (2, 10.0, 0.22), (3, 1.0, 0.16)):
+        for lvl, s, base, _ in GRID:
             sp = s * sz
             a = base * g * smooth(7, 40, sp) * (1 - 0.5 * smooth(800, 6000, sp))
             css.append(self._kf(f"g{lvl}", st, [fmt(v, 3) for v in a], "stroke-opacity"))
@@ -391,8 +440,47 @@ class Warp:
         css.append(self._kf("zq", st, [fmt(0.55 + 0.45 * v, 3) for v in smooth(1.04, 2.0, sz)], "opacity"))
         return css
 
+    def timer_css(self, tol=0.05):
+        """The shared clock --t, animated once; every circle turns calc(var(--t) * dk / TS turn), i.e. dk * tau turns.
+
+        Browsers round a custom property when they substitute var(): WebKit to 6 decimals, Chrome to 6 significant
+        digits. So --t is TS * tau in the first half of the loop and TS * (tau - 1) in the second (whole turns don't
+        show), switching mid-way through the writing at 1x: wherever the camera is close, |--t| is small and its 6
+        decimals resolve tau to 5e-11. Linear keyframes, as many as needed to follow the warp's tau(t) within `tol`
+        px along the pen's path on screen."""
+        T = self.T
+        t, tau, p = self.ct, self.tau(self.ct), self.cp
+        px = self.cz * np.abs(np.gradient(p)) / np.maximum(np.abs(np.gradient(tau)), 1e-15)  # screen px per unit of tau
+        n = len(t)
+        sw = int(np.searchsorted(t, (self.tA + self.tB) / 2))  # the switch, in the middle of the writing (Z = 1)
+        keys = set()
+        for i0, i1 in ((0, sw), (sw, n - 1)):
+            keys.add(i0)
+            i = i0
+            while i < i1:
+                j = i + 1
+                while j + 1 <= i1:
+                    jj = j + 1
+                    f = (t[i : jj + 1] - t[i]) / (t[jj] - t[i])
+                    err = (px[i : jj + 1] * np.abs(tau[i] + (tau[jj] - tau[i]) * f - tau[i : jj + 1])).max()
+                    if err > tol:
+                        break
+                    j = jj
+                keys.add(j)
+                i = j
+        out = []
+        for k in sorted(keys):
+            if k == sw:
+                out.append(f"{fmt(t[k] / T * 100, 4)}%{{--t:{fmt(TS * tau[k], 6)};animation-timing-function:step-end}}")
+                t2 = round(t[k] / T * 100, 4) + 0.0001
+                out.append(f"{fmt(t2, 4)}%{{--t:{fmt(TS * (float(self.tau(np.array([t2 * T / 100]))[0]) - 1), 6)}}}")
+            else:
+                out.append(f"{fmt(t[k] / T * 100, 4)}%{{--t:{fmt(TS * (tau[k] - (k > sw)), 6)}}}")
+        out.append("100%{--t:0}")
+        return [f"@keyframes tt{{{''.join(out)}}}"]
+
     def hud_css(self, barw):
-        """The t-rule's dot follows tau exactly (same knots and timing curves as the chain)."""
+        """The t-rule's dot follows tau exactly (the warp's knots and timing curves)."""
         W, H, T = self.W, self.H, self.T
         bx, by = (W - barw) / 2, H - 50
         out = []
@@ -404,25 +492,30 @@ class Warp:
         return [f"@keyframes sw{{{''.join(out)}}}"]
 
     def bucket_css(self, bk, theme):
-        """Per size bucket: arm colour (tinted by depth, alpha in the colour) and the ring's extra opacity."""
+        """Per size bucket: arm colour (tinted by depth, alpha in the colour) and the ring's extra opacity.
+
+        The depth tint runs from the biggest bucket down to bucket 0, or deeper if the dive shows smaller circles
+        (bigger than where arms start to fade in there); buckets below that share the last colour."""
         st = self.slow_times(0.125)
         sz = self.Z(st)
         ids = bk["ids"]
+        low = min([0] + [b for b in ids if bk["rep"][b] * ZMAX >= ARM_IN[0] * float(fade(ZMAX)) * 1.5])
+        ramp = sorted({b for b in ids if b >= low} | {low}, reverse=True)
         css = []
-        for n, b in enumerate(ids):
+        for b in ids:
             r = bk["rep"][b]
-            f = n / max(1, len(ids) - 1)
+            f = ramp.index(b) / max(1, len(ramp) - 1) if b in ramp else 1.0
             col = tint(theme["depth"], f)
-            arm = theme["arm_a"] * arm_alpha(sz * r)
-            ext = theme["ring_a"] / theme["arm_a"] * ring_extra(sz * r)
+            arm = theme["arm_a"] * arm_alpha(sz * r, fade(sz))
+            ext = theme["ring_a"] / theme["arm_a"] * ring_extra(sz * r, fade(sz))
             a0 = theme["arm_a"] * float(arm_alpha(r))
             e0 = theme["ring_a"] / theme["arm_a"] * float(ring_extra(r))
-            css.append(f".q{b}{{color:{col}{round(a0 * 255):02x};stroke-opacity:{fmt(e0, 3)}}}")
+            css.append(f".q{bname(b)}{{color:{col}{round(a0 * 255):02x};stroke-opacity:{fmt(e0, 3)};animation-name:qa{bname(b)}}}")
             kf = [
                 f"{fmt(t / self.T * 100, 3)}%{{color:{col}{round(av * 255):02x};stroke-opacity:{fmt(ev, 3)}}}"
                 for t, av, ev in zip(st, arm, ext)
             ]
-            css.append(f"@keyframes qa{b}{{{''.join(kf)}}}")
+            css.append(f"@keyframes qa{bname(b)}{{{''.join(kf)}}}")
         return "\n".join(css)
 
     def scalebar_css(self, x0):
@@ -443,14 +536,14 @@ class Warp:
         L = 10 ** se * sz
         css = [self._kf("sbl", st, [f"{fmt(v, 3)} 1" for v in L], "scale")]
         css.append(self._kf("sbt", st, [f"{fmt(x0 + v, 2)}px 0px" for v in L], "translate"))
-        for lvl in (2, 1, 0):
+        for lvl in sb_levels():
             vis = (se == lvl).astype(float)
             out = []
             for i, (t, v) in enumerate(zip(st, vis)):
                 if i == 0 or i == len(st) - 1 or v != vis[i - 1]:
                     out.append(f"{fmt(t / T * 100, 4)}%{{opacity:{int(v)};animation-timing-function:step-end}}")
             out.append(f"100%{{opacity:{int(vis[0])}}}")
-            css.append(f"@keyframes sb{lvl}{{{''.join(out)}}}")
+            css.append(f"@keyframes sb{bname(lvl)}{{{''.join(out)}}}")
         return css
 
     def report(self):
@@ -461,4 +554,4 @@ class Warp:
         print(f"knots {len(self.kt)}, hermite tau error {self.knot_err:.2e}, camera keyframes {len(self.ckeys)}")
         print(f"pen off-centre while zoomed (Z>1.5): max |dx| {np.abs(d.real[zoomed]).max():.0f} px, max |dy| {np.abs(d.imag[zoomed]).max():.0f} px")
         inside = (np.abs(d.real) < W / 2 - 20) & (np.abs(d.imag) < H / 2 - 20)
-        print(f"pen on screen {inside.mean() * 100:.1f}% of the loop")
+        print(f"pen on screen {inside.mean() * 100:.1f}% of the loop; dive {ZMAX:g}x")

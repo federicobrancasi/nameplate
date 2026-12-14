@@ -9,8 +9,8 @@ canvas { display: block; width: 850px; }
 </style></head>
 <body><canvas id="c"></canvas>
 <script type="module">
-import { setup, frame } from './hero.js';
-window.S = { setup, frame };
+import { setup, frame, cursor, labels } from './hero.js';
+window.S = { setup, frame, cursor, labels };
 await Promise.all(['300 100px BSD', '400 100px BSD', '400 40px Geist', '500 40px Geist', '400 40px GeistMono', '500 40px GeistMono'].map(f => document.fonts.load(f)));
 window.ready = true;
 </script></body></html>
