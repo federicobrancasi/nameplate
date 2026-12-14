@@ -2,12 +2,13 @@
 // Runs the Worker's fetch handler against a fake raw.githubusercontent.com and an in-memory Durable Object.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import worker, { Picker, pick, shuffle } from './src/index.js';
+import worker, { Picker, shuffle } from './src/index.js';
 
 const DESIGNS = ['epicycles', 'lattice', 'riso'];
 const INDEX = {
 	generator: 'nameplate',
 	name: 'Ada Lovelace',
+	version: 'v1',
 	links: [{ label: 'GitHub', url: 'https://github.com/ada', kind: 'github' }, { label: 'Email', url: 'mailto:ada@example.org', kind: 'email' }],
 	banners: DESIGNS.map(d => ({
 		design: d, dark: `${d}/dark.svg`, light: `${d}/light.svg`,
@@ -103,16 +104,41 @@ test('every design is shown once before any repeats, never the same twice in a r
 test('with six designs a banner never comes back within three views, across rounds too', async () => {
 	const designs = ['a', 'b', 'c', 'd', 'e', 'f'], views = [];
 	for (let run = 0; run < 20; run++) {
-		const picker = new Picker({});
-		for (let view = 0; view < designs.length * 10; view++) {
-			at(9_000_000 + view * 5_000);
-			views.push((await (await picker.fetch(new Request('https://picker', { method: 'POST', body: JSON.stringify({ designs, gap: 2000 }) }))).json()).design);
-		}
+		const picker = new Picker();
+		for (let view = 0; view < designs.length * 10; view++) views.push(picker.choose(designs, 'banner', 2000));
 		for (let i = 0; i + 3 <= views.length; i++) assert.equal(new Set(views.slice(i, i + 3)).size, 3, `run ${run}: ${views.join('')}`);
 		for (let i = 0; i < views.length; i += designs.length) assert.equal(new Set(views.slice(i, i + designs.length)).size, designs.length);
 		views.length = 0;
 	}
+});
+
+test('a quick reload still gets a new design, and its buttons match it', async () => {
+	const e = env();
+	at(6_000_000);
+	const first = (await get('/ada/dark.svg', e)).headers.get('x-nameplate-design');
+	at(6_000_100);
+	await get('/ada/link/0/dark.svg', e);
+	at(6_001_100);
+	assert.equal((await get('/ada/link/1/dark.svg', e)).headers.get('x-nameplate-design'), first);
+	at(6_001_500);
+	const link = (await get('/ada/link/1/dark.svg', e)).headers.get('x-nameplate-design');
+	at(6_001_550);
+	const second = (await get('/ada/dark.svg', e)).headers.get('x-nameplate-design');
 	Date.now = realNow;
+	assert.notEqual(second, first);
+	assert.equal(link, second);
+});
+
+test('after a quiet spell (object evicted) it serves from its own storage, without asking GitHub', async () => {
+	const e = env();
+	await get('/ada/dark.svg?only=lattice', e);
+	e.PICKER.evict();
+	const seen = [], real = globalThis.fetch;
+	globalThis.fetch = async (url, init) => { seen.push(url); return real(url, init); };
+	const res = await get('/ada/dark.svg?only=lattice', e);
+	globalThis.fetch = real;
+	assert.equal(await res.text(), '<svg id="lattice-dark"/>');
+	assert.deepEqual(seen, []);
 });
 
 test('shuffle keeps every item', () => {
@@ -170,9 +196,4 @@ test('fetches the files with the build version, so a new build skips stale edge 
 	globalThis.fetch = real;
 	FILES['https://raw.githubusercontent.com/ada/ada/HEAD/nameplate/index.json'] = JSON.stringify(INDEX);
 	assert.ok(seen.some(u => /\/dark\.svg\?v=abc123$/.test(u)), seen.join(', '));
-});
-
-test('pick covers the whole list', () => {
-	assert.equal(pick(['a', 'b', 'c'], () => 0), 'a');
-	assert.equal(pick(['a', 'b', 'c'], () => 0.999999), 'c');
 });

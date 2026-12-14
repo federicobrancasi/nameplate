@@ -15,7 +15,9 @@ DIR = "nameplate"
 HOME = "https://github.com/federicobrancasi/nameplate"
 
 # One small object per user remembers which design the current page view shows, so the banner and its link
-# buttons match. SQLite-backed Durable Objects are included in Cloudflare's free plan.
+# buttons match, and keeps the banners. It is placed in eastern North America, next to GitHub's image proxy; set
+# LOCATION under [vars] to another location hint to move it. SQLite-backed Durable Objects are included in
+# Cloudflare's free plan.
 [[durable_objects.bindings]]
 name = "PICKER"
 class_name = "Picker"
