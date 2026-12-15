@@ -1,0 +1,17 @@
+{
+  "name": "Backglass",
+  "tagline": "Your name as the title of a pinball machine, lit up in attract mode.",
+  "build": "python3 build.py",
+  "order": 28,
+  "about": "The banner is a pinball backglass: screen-printed space art (halftone starburst, rainbow comet, ringed steel-ball planet) with the name in fat 70s pinball lettering (Shrikhand, arched, outlined twice and extruded), the role on a painted ribbon, and a display panel with two orange 14-segment plasma displays. All vector: the attract-mode light show (letters powering up one by one, then a run of dark lamps chasing through them; a beam round the rays, flashers, chaser lamps, a running message and paging name on the displays) is CSS keyframes with step timing, so lamps snap on and off like the real thing.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Shrikhand (OFL)",
+    "Big Shoulders Display (OFL)"
+  ]
+}

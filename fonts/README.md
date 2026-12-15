@@ -4,5 +4,5 @@ Banners carry no fonts: builds turn text into SVG paths. These are the source fo
 
 | Folder | Licence |
 |---|---|
-| Anton, BigShouldersDisplay, BricolageGrotesque, Geist, GeistMono, InstrumentSerif, Inter, JetBrainsMono, Manrope, MartianMono, Michroma, OpenSans, SpaceMono, Unbounded | SIL Open Font License 1.1 (`OFL.txt`) |
+| Anton, BigShouldersDisplay, BricolageGrotesque, Caveat, Geist, GeistMono, InstrumentSerif, Inter, JetBrainsMono, Manrope, MartianMono, Michroma, OpenSans, Shrikhand, SpaceMono, Unbounded, YoungSerif | SIL Open Font License 1.1 (`OFL.txt`) |
 | hershey (`scripts.jhf`, `futural.jhf`) | Hershey Fonts acknowledgment (`LICENCE.txt`) |

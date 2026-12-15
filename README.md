@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-26 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
+28 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
 
 ## The designs
 
@@ -14,7 +14,7 @@ Here they are, built for me. Yours will have your name and your role.
 <!-- showcase:start -->
 <!-- Written by tools/showcase.mjs: edit the designs, then run it again. -->
 
-[Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Skyline](#skyline) · [Event Horizon](#event-horizon) · [Typing…](#typing) · [Ink Bloom](#ink-bloom) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Customer Copy](#customer-copy) · [Chrome](#chrome) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Glyphs](#glyphs) · [Liquid Light](#liquid-light) · [Powers of Ten](#powers-of-ten) · [Epicycles](#epicycles) · [Kissing Circles · Mandelbrot](#kissing-circles--mandelbrot) · [Solder Mask · Breadboard](#solder-mask--breadboard) · [Solder Mask](#solder-mask) · [Side A](#side-a) · [Wayfinder](#wayfinder)
+[Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Skyline](#skyline) · [Event Horizon](#event-horizon) · [Typing…](#typing) · [Ink Bloom](#ink-bloom) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Customer Copy](#customer-copy) · [Chrome](#chrome) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Glyphs](#glyphs) · [Liquid Light](#liquid-light) · [Powers of Ten](#powers-of-ten) · [Epicycles](#epicycles) · [Kissing Circles · Mandelbrot](#kissing-circles--mandelbrot) · [Solder Mask · Breadboard](#solder-mask--breadboard) · [Solder Mask](#solder-mask) · [Side A](#side-a) · [Wayfinder](#wayfinder) · [Pick a Colour](#pick-a-colour) · [Backglass](#backglass)
 
 ### Sheet 1 of 1 · Plotter
 
@@ -456,6 +456,40 @@ Your name is the only way through the maze. Use it as `wayfinder`.
   <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wayfinder/links/2-dark.svg"><img src="showcase/wayfinder/links/2-light.svg" alt="X"></picture></a>
   <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wayfinder/links/3-dark.svg"><img src="showcase/wayfinder/links/3-light.svg" alt="Email"></picture></a>
   <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/wayfinder/links/4-dark.svg"><img src="showcase/wayfinder/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
+### Pick a Colour
+
+Your name beside a paper fortune teller that plays the game by itself. Use it as `fortune-teller`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/fortune-teller/dark.svg">
+  <img src="showcase/fortune-teller/light.svg" width="100%" alt="Pick a Colour: Your name beside a paper fortune teller that plays the game by itself.">
+</picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/fortune-teller/links/0-dark.svg"><img src="showcase/fortune-teller/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/fortune-teller/links/1-dark.svg"><img src="showcase/fortune-teller/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/fortune-teller/links/2-dark.svg"><img src="showcase/fortune-teller/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/fortune-teller/links/3-dark.svg"><img src="showcase/fortune-teller/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/fortune-teller/links/4-dark.svg"><img src="showcase/fortune-teller/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
+### Backglass
+
+Your name as the title of a pinball machine, lit up in attract mode. Use it as `backglass`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/backglass/dark.svg">
+  <img src="showcase/backglass/light.svg" width="100%" alt="Backglass: Your name as the title of a pinball machine, lit up in attract mode.">
+</picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/backglass/links/0-dark.svg"><img src="showcase/backglass/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/backglass/links/1-dark.svg"><img src="showcase/backglass/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/backglass/links/2-dark.svg"><img src="showcase/backglass/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/backglass/links/3-dark.svg"><img src="showcase/backglass/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/backglass/links/4-dark.svg"><img src="showcase/backglass/links/4-light.svg" alt="branca.si"></picture></a>
 </p>
 
 <!-- showcase:end -->

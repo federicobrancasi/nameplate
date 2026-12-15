@@ -1,0 +1,16 @@
+{
+  "name": "Pick a Colour",
+  "tagline": "Your name beside a paper fortune teller that plays the game by itself.",
+  "build": "python3 build.py",
+  "order": 27,
+  "about": "A schoolyard paper fortune teller (a cootie catcher) in four colours, modelled in 3D from the paper's real lengths, plays itself beside the name: a pencil circles a colour, the teller spells it and counts a number, snapping open side to side and front to back to show its hand-numbered flaps, then the pencil circles the number it lands on and the role, hand-written as the fortune, gets underlined. Every paper facet is a vector path animated with SMIL (its shape and its shade per keyframe), and the numbers and colour names ride their facets through additive animateTransforms that reproduce the flat paper's exact affine map, so it plays at full speed in Safari too.",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "Young Serif (OFL)",
+    "Caveat (OFL)"
+  ]
+}
