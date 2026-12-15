@@ -1,0 +1,16 @@
+{
+  "name": "Top Billing",
+  "tagline": "Your name in lights, top billing on an old movie-palace marquee.",
+  "build": "python3 build.py",
+  "order": 34,
+  "about": "A movie-palace marquee seen face-on: under a STARRING fan, the name in fat painted channel letters studded with incandescent bulbs, the role in black changeable letters on a milk-glass attraction board, chaser bulbs round the frame. The letters' centre lines come from Hershey's single-stroke Roman with bulbs at an even pitch along every stroke; all vector, with CSS keyframes that flicker the board on, hang its letters one by one, light the name letter by letter and then run the chasers.",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "Hershey Simplex Roman (Hershey Fonts licence)",
+    "Big Shoulders Display (OFL)"
+  ]
+}

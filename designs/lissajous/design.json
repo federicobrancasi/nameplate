@@ -1,0 +1,16 @@
+{
+  "name": "Lissajous",
+  "tagline": "Your name, traced by the beam of an oscilloscope in X-Y mode.",
+  "build": "python3 build.py",
+  "order": 30,
+  "about": "A green-phosphor oscilloscope screen. From the first frame the beam rings up out of a flat trace into the name in a single-stroke vector font and holds it while a write spot runs along it; then it collapses into an afterglow, dances through a turning Lissajous figure and folds back into a flat trace that rings up into the name again. Pure vector SVG played by SMIL (morphed beam path drawn several times for the glow, animateMotion for the spot); the role and the line before it are the scope's readouts.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Hershey Futura Light (Hershey Fonts licence)"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Asterism",
+  "tagline": "Your name, charted as a new asterism on a star-atlas plate.",
+  "build": "python3 build.py",
+  "order": 29,
+  "about": "Every letter of the name is a stick figure of a few stars, drawn the way a star atlas draws them: dots sized by magnitude, the brightest Bayer-lettered α, β, γ…, on a plate with a conic RA/Dec graticule, graduated frame, Milky Way, field stars and deep-sky symbols (a night sky in dark mode, a printed field atlas in light mode). On load the constellation lines join the stars one after another like connect-the-dots, each star lighting up as it is reached; then the stars scintillate and now and then a meteor crosses the plate. Vector SVG with CSS keyframes, plus one small static WebP for the dark sky's glow.",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "Brygada 1918 (OFL)"
+  ]
+}

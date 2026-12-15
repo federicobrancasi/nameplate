@@ -1,0 +1,15 @@
+{
+  "name": "Vanity Plate",
+  "tagline": "Your name stamped into an embossed licence plate, inked by a roller.",
+  "build": "python3 build.py",
+  "order": 35,
+  "about": "The name is stamped into a long metal licence plate in fixed-pitch plate-die capitals, with a raised border bead, slotted bolts, registration stickers that always show the current month and year, the role as the plate's state line and slogan, and a chrome dealer frame that carries the website: gold on a navy plate under the plate lamp at night, black on a yellow plate by day. The plate is a height-field render (rounded bevels, ink only on the raised tops, cast shadows, ambient occlusion, a studio-lit chrome frame) baked into a small WebP; on load a vector ink brayer rolls across and inks the characters, then now and then a light glints over the relief, all CSS keyframes on still images.",
+  "uses": [
+    "role",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Barlow Condensed (OFL)"
+  ]
+}

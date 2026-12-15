@@ -1,0 +1,16 @@
+{
+  "name": "Shadow Box",
+  "tagline": "Your name cut through a stack of coloured paper, like a lightbox.",
+  "build": "python3 build.py",
+  "order": 33,
+  "about": "The name is cut through the deepest of six sheets of paper under the page; every sheet above has a wider, rounder opening, so ombré terraces step down to the letters, each casting a soft shadow on the next. In light the stack is lit from the front and the letters are the dark bottom of the well; in dark it is a lightbox that flickers on and the letters glow. The openings are offset curves traced from a signed distance field of the glyphs, and the box slowly turns so each sheet slides by its depth (vector SVG, CSS keyframes).",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "Fraunces (OFL)",
+    "Manrope (OFL)"
+  ]
+}

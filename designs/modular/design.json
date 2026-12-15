@@ -1,0 +1,15 @@
+{
+  "name": "Modular",
+  "tagline": "Your name as the logotype of a synthesizer whose sequencer plays it.",
+  "build": "python3 build.py",
+  "order": 31,
+  "about": "A semi-modular synth seen face-on, with walnut cheeks and a brushed silver (light) or black anodised (dark) panel: the name is its logotype and the role its panel legend. A sequencer plays the letters of the name: each step's knob is set to its letter, the step lights chase, a 16-segment display shows the letter, a scope draws its note and a VU needle kicks, while patch cables swing under the patch row. Pure vector SVG animated with CSS keyframes only, so it plays at full speed in Safari too.",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "Michroma (OFL)"
+  ]
+}

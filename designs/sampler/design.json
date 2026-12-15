@@ -1,0 +1,16 @@
+{
+  "name": "Sampler",
+  "tagline": "Your name, cross-stitched on a needlework sampler.",
+  "build": "python3 build.py",
+  "order": 32,
+  "about": "A needlework sampler on aida cloth with pinked edges: the name in a hand-drawn Roman sampler alphabet, every cross stitch two twisted-floss half stitches with sheen and shadow, framed by a flowering vine, the role backstitched in script underneath. The name starts as the blue print of a stamped kit and is stitched letter by letter (SVG pattern strokes clipped to each letter's cells, revealed one stitch at a time by a stepped stroke-dashoffset), then the role is backstitched, the needle is parked and a soft sheen runs over the silk now and then. Pure vector: CSS keyframes and SMIL.",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "Hand-drawn sampler alphabet (this design)",
+    "Hershey Script Simplex and Simplex Roman (Hershey Fonts licence)"
+  ]
+}
