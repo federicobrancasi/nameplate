@@ -1,0 +1,14 @@
+{
+  "name": "Solder Mask · Breadboard",
+  "tagline": "Your name wired on a breadboard, filling with light letter by letter.",
+  "build": "python3 build.py",
+  "order": 23,
+  "about": "The prototype before the circuit board: each letter is a bent jumper wire pushed into a solderless breadboard, with its own LED. A 555 timer ticks and, while a push button holds a shift register's input high, every tick fills the next letter with light from end to end and latches its LED on until the whole name glows; then zeros shift in and the light drains out letter by letter. The role is printed on label-maker tape and the link buttons are DIP chips.",
+  "uses": [
+    "role"
+  ],
+  "requires": [],
+  "fonts": [
+    "Geist (OFL)"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Kissing Circles · Mandelbrot",
+  "tagline": "Your name beside a spiral of the Mandelbrot set that never runs out.",
+  "build": "python3 build.py",
+  "order": 22,
+  "about": "A three-armed spiral of the Mandelbrot set, deep in its 1/3 limb, shaded like gold, sea-green and milky glass, with a tiny glass Mandelbrot set over each lowercase i. Around a Misiurewicz point the set repeats itself when zoomed by the multiplier of the cycle it lands on, so one ring of the spiral, computed once and embedded as WebP, is stacked inwards with <use>. A three-second CSS animation zooms and turns the stack by precisely one ring, so the dive has no end.",
+  "uses": [
+    "role"
+  ],
+  "requires": [],
+  "fonts": [
+    "Bricolage Grotesque (OFL)",
+    "Geist (OFL)"
+  ]
+}

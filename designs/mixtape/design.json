@@ -1,0 +1,14 @@
+{
+  "name": "Side A",
+  "tagline": "Your name on a cassette that winds and rewinds.",
+  "build": "python3 build.py",
+  "order": 25,
+  "about": "A compact cassette with a striped paper label and a row of tape-deck keys for links. Behind the window the spools exchange tape, slowing as they fill and speeding up as they empty. SVG paths keep the print sharp, and CSS keyframes drive the mechanism.",
+  "uses": [
+    "role"
+  ],
+  "requires": [],
+  "fonts": [
+    "Inter (OFL)"
+  ]
+}

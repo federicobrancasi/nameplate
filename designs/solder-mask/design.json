@@ -1,0 +1,14 @@
+{
+  "name": "Solder Mask",
+  "tagline": "Your name routed in gold on a working circuit board.",
+  "build": "python3 build.py",
+  "order": 24,
+  "about": "Two chips send signals down the traces of a miniature expansion card. Each letter is its own circuit, drawn on a 45° routing grid with exposed pads, and catches the light when its signal arrives. The role is printed in silkscreen above the gold edge connector.",
+  "uses": [
+    "role"
+  ],
+  "requires": [],
+  "fonts": [
+    "Geist (OFL)"
+  ]
+}

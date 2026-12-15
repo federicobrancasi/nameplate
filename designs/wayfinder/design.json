@@ -1,0 +1,14 @@
+{
+  "name": "Wayfinder",
+  "tagline": "Your name is the only way through the maze.",
+  "build": "python3 build.py",
+  "order": 26,
+  "about": "A pencil puzzle with a secret: its one solution spells your name. Each letter is a chain of little square loops spliced into a single trail, and a seeded maze grows out from it without ever making a shortcut. A ribbon of colour follows every turn from entrance to exit.",
+  "uses": [
+    "role"
+  ],
+  "requires": [],
+  "fonts": [
+    "Geist (OFL)"
+  ]
+}
