@@ -60,7 +60,9 @@ function change(prefix) {
 	for (let i = 3; i < shots; i++) {
 		const a = path.join(tmp, `${prefix}-${i - 1}.png`), b = path.join(tmp, `${prefix}-${i}.png`);
 		let out = '';
-		try { execFileSync('magick', ['compare', '-metric', 'RMSE', a, b, 'null:'], { stdio: ['ignore', 'ignore', 'pipe'] }); }
+		// -alpha off: WebKit's screenshots have an alpha channel and Chrome's don't. Counted in, its zero change
+		// would dilute WebKit's score.
+		try { execFileSync('magick', ['compare', '-alpha', 'off', '-metric', 'RMSE', a, b, 'null:'], { stdio: ['ignore', 'ignore', 'pipe'] }); }
 		catch (e) { out = String(e.stderr); }
 		const m = out.match(/\(([\d.e-]+)\)/);
 		vals.push(m ? Number(m[1]) : 0);
