@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-43 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) or [one command](#without-the-action) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
+44 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) or [one command](#without-the-action) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
 
 ## The designs
 
@@ -14,7 +14,7 @@ Here they are, built for me. Yours will have your name and your role.
 <!-- showcase:start -->
 <!-- Written by tools/showcase.mjs: edit the designs, then run it again. -->
 
-[Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Skyline](#skyline) · [Event Horizon](#event-horizon) · [Typing…](#typing) · [Ink Bloom](#ink-bloom) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Customer Copy](#customer-copy) · [Chrome](#chrome) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Glyphs](#glyphs) · [Liquid Light](#liquid-light) · [Powers of Ten](#powers-of-ten) · [Epicycles](#epicycles) · [Kissing Circles · Mandelbrot](#kissing-circles--mandelbrot) · [Solder Mask · Breadboard](#solder-mask--breadboard) · [Solder Mask](#solder-mask) · [Side A](#side-a) · [Wayfinder](#wayfinder) · [Pick a Colour](#pick-a-colour) · [Backglass](#backglass) · [Asterism](#asterism) · [Lissajous](#lissajous) · [Modular](#modular) · [Sampler](#sampler) · [Shadow Box](#shadow-box) · [Top Billing](#top-billing) · [Vanity Plate](#vanity-plate) · [Winding · Ember](#winding--ember) · [Chalk Talk](#chalk-talk) · [Regolith](#regolith) · [Bauspiel · Zirkel](#bauspiel--zirkel) · [Under Seal](#under-seal) · [Slipstick](#slipstick) · [Atom by Atom](#atom-by-atom) · [First Layer](#first-layer)
+[Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Skyline](#skyline) · [Event Horizon](#event-horizon) · [Typing…](#typing) · [Ink Bloom](#ink-bloom) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Customer Copy](#customer-copy) · [Chrome](#chrome) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Glyphs](#glyphs) · [Liquid Light](#liquid-light) · [Powers of Ten](#powers-of-ten) · [Epicycles](#epicycles) · [Kissing Circles · Mandelbrot](#kissing-circles--mandelbrot) · [Solder Mask · Breadboard](#solder-mask--breadboard) · [Solder Mask](#solder-mask) · [Side A](#side-a) · [Wayfinder](#wayfinder) · [Pick a Colour](#pick-a-colour) · [Backglass](#backglass) · [Asterism](#asterism) · [Lissajous](#lissajous) · [Modular](#modular) · [Sampler](#sampler) · [Shadow Box](#shadow-box) · [Top Billing](#top-billing) · [Vanity Plate](#vanity-plate) · [Winding · Ember](#winding--ember) · [Chalk Talk](#chalk-talk) · [Regolith](#regolith) · [Bauspiel · Zirkel](#bauspiel--zirkel) · [Under Seal](#under-seal) · [Slipstick](#slipstick) · [Atom by Atom](#atom-by-atom) · [First Layer](#first-layer) · [Nixie](#nixie)
 
 ### Sheet 1 of 1 · Plotter
 
@@ -745,6 +745,23 @@ Your name, printed by a 3D printer, one letter after the other. Use it as `first
   <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/first-layer/links/2-dark.svg"><img src="showcase/first-layer/links/2-light.svg" alt="X"></picture></a>
   <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/first-layer/links/3-dark.svg"><img src="showcase/first-layer/links/3-light.svg" alt="Email"></picture></a>
   <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/first-layer/links/4-dark.svg"><img src="showcase/first-layer/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
+### Nixie
+
+Your name glowing inside a bank of cold-cathode glass Nixie tubes. Use it as `nixie`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/nixie/dark.svg">
+  <img src="showcase/nixie/light.svg" width="100%" alt="Nixie: Your name glowing inside a bank of cold-cathode glass Nixie tubes.">
+</picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/nixie/links/0-dark.svg"><img src="showcase/nixie/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/nixie/links/1-dark.svg"><img src="showcase/nixie/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/nixie/links/2-dark.svg"><img src="showcase/nixie/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/nixie/links/3-dark.svg"><img src="showcase/nixie/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/nixie/links/4-dark.svg"><img src="showcase/nixie/links/4-light.svg" alt="branca.si"></picture></a>
 </p>
 
 <!-- showcase:end -->

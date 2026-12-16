@@ -1,0 +1,16 @@
+{
+  "name": "Nixie",
+  "tagline": "Your name glowing inside a bank of cold-cathode glass Nixie tubes.",
+  "build": "python3 build.py",
+  "order": 44,
+  "about": "Every letter of the name is a custom-bent monoline wire cathode lit by neon-mercury cold-cathode discharge inside its own domed borosilicate glass Nixie tube, complete with barium getter crown, hexagonal stainless anode mesh, ceramic lead-in pins and ghostly unlit depth cathodes. Pure vector SVG with multi-layer optical plasma bloom and CSS keyframes drives subtle gas shimmer, an analog HV anode meter and periodic cathode anti-poisoning ripple cascades at full speed in Safari and Chrome.",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "IBM Plex Sans (OFL)",
+    "IBM Plex Mono (OFL)"
+  ]
+}
