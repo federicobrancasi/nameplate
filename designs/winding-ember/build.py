@@ -12,7 +12,7 @@ already turning; its arms uncoil in place into the name, the name holds, then di
 back out into the galaxy. Every star makes one orbit per loop, so the galaxy at the end is the galaxy at the
 start. Amber dust puffs ride with the stars (they light the arms, then the letters), the brightest stars
 carry six-point diffraction spikes, and a blue-white bar turns in the core all the time. All vector except
-the letters' ember glow (one small WebP). Light mode is a colour negative.
+the letters' ember glow (one small WebP). Light mode shows the same night sky, on a dark card.
 """
 import base64
 import hashlib
@@ -42,7 +42,7 @@ SS = 4  # glyph mask supersampling
 STARS = 2300  # at most this many stars inside the letters (a few more on their fringe)
 HAZE = 0.3  # this share of them also carries a puff of dust
 HSIZES = (5.0, 7.0, 10.0)  # radii of the dust puffs
-GLOW_A = {"dark": 0.46, "light": 0.26}
+GLOW_A = 0.46
 SPIKED = 14  # this many of the brightest stars carry diffraction spikes
 
 # The loop (s) and its phases, as fractions of it: the galaxy turns, uncoils into the name, the name holds,
@@ -66,17 +66,11 @@ THEMES = {
         shade="#06080d", shade_a=0.45, field="#c9d4e6", spike="#e8f2ff",
         text="#e6edf3", muted="#8b949e", accent="#ffb070", line="#30363d",
     ),
-    "light": dict(
-        star=("#05070d", "#0b1a38", "#123a7a", "#0d55a8", "#4a4236"), star_a=(1, 0.95, 0.9, 0.9, 0.55),
-        glow=("#2a1606", "#0d2552"), core="#05070d", halo=0.14,
-        knot=("#123f8a", "#1172c9"), dust=("#0b5bb0", "#22a6d6"), dust_a=(0.14, 0.07, 0.025),
-        glowc=("#47c4e0", "#0a5fc0"), haze="#8a7044", haze_a=(0.13, 0.07, 0.025, 0.0),
-        bulge=("#0b0602", "#3f2610", "#8c6a3a"), bulge_a=(0.88, 0.45, 0.1),
-        bar=("#1a0f05", "#6a4c26"), bar_a=(0.42, 0.16), lane="#0b67c4",
-        shade="#ffffff", shade_a=0.6, field="#362b19", spike="#1a1208",
-        text="#1f2328", muted="#59636e", accent="#0b5fc0", line="#d0d7de",
-    ),
 }
+# Both themes show the night sky. In dark mode GitHub's page is the sky; in light mode the banner and its
+# buttons sit on a card of the same colour.
+THEMES["light"] = THEMES["dark"]
+CARD = "#0d1117"
 
 
 def rel_path(d):
@@ -329,7 +323,7 @@ def glow_image(glow, theme):
     u = np.clip((a - 0.25) / 0.6, 0, 1)[..., None]
     rgba = np.zeros(a.shape + (4,), np.uint8)
     rgba[..., :3] = (edge + (hot - edge) * u).round().astype(np.uint8)
-    rgba[..., 3] = (np.clip(a * GLOW_A[theme], 0, 1) * 255).round().astype(np.uint8)
+    rgba[..., 3] = (np.clip(a * GLOW_A, 0, 1) * 255).round().astype(np.uint8)
     buf = io.BytesIO()
     Image.fromarray(rgba).save(buf, "WEBP", quality=55, method=6)
     uri = "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
@@ -553,10 +547,12 @@ def svg_banner(theme, stars, half_h, glow):
     )
     label = NP.esc(f"{NAME}, written in stars: a barred spiral galaxy spins its arms into the name and out again."
                    + (f" {NP.plain(CFG['role'])}" if CFG["role"] else ""))
+    # Light mode's card leaves room below the caption, and ends a little above the banner's edge.
+    vh, card = (H + 16, f'<rect width="{W}" height="{H + 10}" rx="12" fill="{CARD}"/>') if theme == "light" else (H, "")
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{label}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {vh}" width="100%" role="img" aria-label="{label}">'
         f"<title>{label}</title><style>{css}</style>{defs_svg(theme)}"
-        + field_svg(theme, box) + disk
+        + card + field_svg(theme, box) + disk
         + f'<g transform="translate({W / 2} {CY})">{glow_image(glow, theme)}<g class="d">{star_svg(stars)}</g></g>'
         + text + "</svg>"
     )
@@ -630,7 +626,7 @@ def link_svg(theme, label):
     sx, sy = pad + 4, Hb / 2
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{Wb}" height="{Hb}" viewBox="0 0 {Wb} {Hb}" role="img" aria-label="{NP.esc(label)}">'
-        f'<rect x=".5" y=".5" width="{Wb - 1}" height="{Hb - 1}" rx="{(Hb - 1) / 2}" fill="none" stroke="{c["line"]}"/>'
+        f'<rect x=".5" y=".5" width="{Wb - 1}" height="{Hb - 1}" rx="{(Hb - 1) / 2}" fill="{CARD if theme == "light" else "none"}" stroke="{c["line"]}"/>'
         f'<circle cx="{sx}" cy="{sy}" r="1.6" fill="{c["accent"]}"/>'
         f'<path d="{spikes(sx, sy, 6, 1.05)}" fill="{c["accent"]}"/>'
         f'<path fill="{c["text"]}" transform="translate({pad + star} {Hb / 2 + 4.3})" d="{rel_path(d)}"/></svg>'

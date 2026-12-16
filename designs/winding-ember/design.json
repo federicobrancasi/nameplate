@@ -3,7 +3,7 @@
   "tagline": "Your name in stars: a barred spiral galaxy uncoils into it, holds it, then spins it back out.",
   "build": "python3 build.py",
   "order": 36,
-  "about": "The loop opens on a barred spiral galaxy as an infrared telescope sees it: white and gold stars (the brightest with six-point diffraction spikes), amber dust glowing along the arms and a blue-white bar turning in the core. Its arms uncoil in place into the name in soft, heavy Fraunces, which holds for eight seconds glowing like embers while the bar keeps turning behind it; then the disk's differential rotation (inner stars lap outer ones) spins the name back out into the same galaxy. Every star makes one orbit per loop and finds its place with CSS cos() and sin() from three animated @property values, so it is all vector and the stars stay round; light mode is a colour negative.",
+  "about": "The loop opens on a barred spiral galaxy as an infrared telescope sees it: white and gold stars (the brightest with six-point diffraction spikes), amber dust glowing along the arms and a blue-white bar turning in the core. Its arms uncoil in place into the name in soft, heavy Fraunces, which holds for eight seconds glowing like embers while the bar keeps turning behind it; then the disk's differential rotation (inner stars lap outer ones) spins the name back out into the same galaxy. Every star makes one orbit per loop and finds its place with CSS cos() and sin() from three animated @property values, so it is all vector and the stars stay round; light mode shows the same night sky, on a dark card.",
   "uses": [
     "role",
     "before"
