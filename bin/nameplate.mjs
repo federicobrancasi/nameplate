@@ -7,8 +7,9 @@
 //                                [--designs all|slug,slug] [--out nameplate] [--jobs 1] [--force] [--prune]
 //   node bin/nameplate.mjs build --config nameplate.json …
 //   node bin/nameplate.mjs rotate [--out nameplate]       copy one random banner (and its links) to <out>/banner/
-//   node bin/nameplate.mjs snippet [--out nameplate] [--worker https://host --user you | --design slug | --rotate]
+//   node bin/nameplate.mjs snippet [--out nameplate] [--base nameplate] [--worker https://host --user you | --design slug | --rotate]
 //                                                         print the README markup for the banner and its links
+//                                                         (--base: the folder's path as the README sees it)
 //
 // Every design lives in designs/<slug>/ with a design.json ({"name", "tagline", "build": "<command>", …}).
 // Its build command runs in that folder and writes <out>/<slug>/dark.svg and light.svg, plus one button per

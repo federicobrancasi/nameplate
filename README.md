@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-43 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
+43 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) or [one command](#without-the-action) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
 
 ## The designs
 
@@ -780,7 +780,7 @@ jobs:
           rotate: true
 ```
 
-It writes every banner to `nameplate/<design>/dark.svg` and `light.svg`. Each design also draws a button in its own style for each of your links, in `nameplate/<design>/links/`. With `rotate: true`, it copies one design at random, banner and buttons, to `nameplate/banner/`.
+It writes every banner to `nameplate/<design>/dark.svg` and `light.svg`. Each design also draws a button in its own style for each of your links, in `nameplate/<design>/links/`. With `rotate: true`, it copies one design at random, banner and buttons, to `nameplate/banner/`: the hourly schedule is what changes the banner. Without `rotate`, or with a Worker (below), the workflow only needs to run when you change your designs or links. Skyline is the exception: it draws your contributions, so give it a daily run.
 
 **2. Show it in your README.** The workflow writes the markup for you in `nameplate/SNIPPET.md`: copy it into your `README.md`. It looks like this:
 
@@ -824,7 +824,7 @@ GitHub caches README images, so to show a different design on every page view, a
 2. Run `cd worker && npx wrangler deploy`. If it says your account needs a workers.dev subdomain, register one under Workers & Pages in the Cloudflare dashboard (the Worker's Durable Object needs it, even on your own domain) and run it again.
 3. Set the workflow's `worker` input to the Worker's address (for example `https://nameplate.example.com`), run it, and copy `nameplate/SNIPPET.md` into your README. `rotate` isn't needed.
 
-The Worker reads `nameplate/index.json` from your profile repository, so keep the workflow running. Add `?only=epicycles,lattice` to every URL to pick among some designs only. This repository's own Worker serves `https://nameplate.branca.si/federicobrancasi/dark.svg`.
+The Worker reads `nameplate/index.json` and the banners from your profile repository, so they only need to be there: it serves whatever was built last. Add `?only=epicycles,lattice` to every URL to pick among some designs only. This repository's own Worker serves `https://nameplate.branca.si/federicobrancasi/dark.svg`.
 
 ## Build locally
 
@@ -838,6 +838,18 @@ node bin/nameplate.mjs snippet --out out --design epicycles   # the README marku
 ```
 
 You need Python 3.9 or newer, Node 20 or newer, and Google Chrome (some designs render in it).
+
+### Without the Action
+
+Your profile only needs the built files, so you can build them on your own machine and commit them yourself; nothing then runs on a schedule. Build into your profile repository, print the README markup, and commit `nameplate/`:
+
+```sh
+node bin/nameplate.mjs build --name "Ada Lovelace" --role "Mathematician" --links "$(cat links.txt)" \
+  --designs epicycles,lattice --out ../ada/nameplate --prune
+node bin/nameplate.mjs snippet --out ../ada/nameplate --worker https://nameplate.example.com --user ada
+```
+
+`--prune` removes the designs you dropped from `--designs`. Without a Worker, `snippet --out ../ada/nameplate --base nameplate --design epicycles` always shows one design.
 
 ## How a design works
 
