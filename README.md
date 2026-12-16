@@ -756,7 +756,7 @@ A link can't live inside an image, so each button is its own image wrapped in it
 | `links` | optional | Your links, one per line as `Label \| URL` (up to 8). Every design draws a matching button for each. |
 | `website` | optional | Your website, without `https://`. Shown by the designs that print it, like the receipt. |
 | `github` | defaults to the repo owner | Used by the designs that draw your contributions (Skyline). |
-| `designs` | `all` | Comma-separated design names, as shown under each design above. |
+| `designs` | `all` | Comma-separated design names, as shown under each design above. Designs you take off the list are removed from the folder on the next run. |
 | `rotate` | `false` | Copy one random design, banner and buttons, to `nameplate/banner/`. |
 | `worker` | optional | The address of your Worker (see below), so `SNIPPET.md` uses it. |
 | `out` | `nameplate` | Folder to write the banners to. |

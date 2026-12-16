@@ -4,7 +4,7 @@
 //   node bin/nameplate.mjs list
 //   node bin/nameplate.mjs build --name "Ada Lovelace" [--role "…"] [--before "…"] [--website "…"] [--github user]
 //                                [--link "LinkedIn=https://…" …] [--links "Label | URL" lines]
-//                                [--designs all|slug,slug] [--out nameplate] [--jobs 1] [--force]
+//                                [--designs all|slug,slug] [--out nameplate] [--jobs 1] [--force] [--prune]
 //   node bin/nameplate.mjs build --config nameplate.json …
 //   node bin/nameplate.mjs rotate [--out nameplate]       copy one random banner (and its links) to <out>/banner/
 //   node bin/nameplate.mjs snippet [--out nameplate] [--worker https://host --user you | --design slug | --rotate]
@@ -215,6 +215,19 @@ async function build(opts) {
 		}
 	}
 	await Promise.all(Array.from({ length: Math.min(jobs, want.length) }, worker));
+
+	// --prune (the Action uses it): the build names every design to show, so remove what earlier runs left of others.
+	// Only design folders are touched: known designs, or ones a build stamped (a design since deleted).
+	if (opts.prune) {
+		const keep = new Set(want.filter(d => !results[d.slug]?.skipped).map(d => d.slug));
+		const known = new Set(all.map(d => d.slug));
+		for (const e of fs.readdirSync(out, { withFileTypes: true })) {
+			if (!e.isDirectory() || keep.has(e.name)) continue;
+			if (!known.has(e.name) && !fs.existsSync(path.join(out, e.name, '.stamp'))) continue;
+			fs.rmSync(path.join(out, e.name), { recursive: true, force: true });
+			console.log(`[${e.name}] removed: not in --designs`);
+		}
+	}
 
 	writeIndex(out, cfg);
 	const failed = Object.entries(results).filter(([, r]) => !r.ok);

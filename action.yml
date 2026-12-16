@@ -84,7 +84,7 @@ runs:
       run: |
         node "$GITHUB_ACTION_PATH/bin/nameplate.mjs" build \
           --name "$NP_NAME" --role "$NP_ROLE" --before "$NP_BEFORE" --website "$NP_WEBSITE" --github "$NP_GITHUB" --links "$NP_LINKS" \
-          --designs "$(echo "$NP_DESIGNS" | tr -d ' ')" --out "$GITHUB_WORKSPACE/$NP_OUT" --jobs "$NP_JOBS"
+          --designs "$(echo "$NP_DESIGNS" | tr -d ' ')" --out "$GITHUB_WORKSPACE/$NP_OUT" --jobs "$NP_JOBS" --prune
     - name: Pick a banner
       id: rotate
       if: inputs.rotate == 'true'
