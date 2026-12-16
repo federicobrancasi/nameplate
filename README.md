@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-36 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
+38 animated designs. Pick the ones you like below, and a [GitHub Action](#put-one-on-your-profile) builds them with your name and role. Each banner is one self-contained SVG, with dark and light versions. It works on desktop and phone, and plays at full speed in Safari too.
 
 ## The designs
 
@@ -14,7 +14,7 @@ Here they are, built for me. Yours will have your name and your role.
 <!-- showcase:start -->
 <!-- Written by tools/showcase.mjs: edit the designs, then run it again. -->
 
-[Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Skyline](#skyline) · [Event Horizon](#event-horizon) · [Typing…](#typing) · [Ink Bloom](#ink-bloom) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Customer Copy](#customer-copy) · [Chrome](#chrome) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Glyphs](#glyphs) · [Liquid Light](#liquid-light) · [Powers of Ten](#powers-of-ten) · [Epicycles](#epicycles) · [Kissing Circles · Mandelbrot](#kissing-circles--mandelbrot) · [Solder Mask · Breadboard](#solder-mask--breadboard) · [Solder Mask](#solder-mask) · [Side A](#side-a) · [Wayfinder](#wayfinder) · [Pick a Colour](#pick-a-colour) · [Backglass](#backglass) · [Asterism](#asterism) · [Lissajous](#lissajous) · [Modular](#modular) · [Sampler](#sampler) · [Shadow Box](#shadow-box) · [Top Billing](#top-billing) · [Vanity Plate](#vanity-plate) · [Winding · Ember](#winding--ember)
+[Sheet 1 of 1 · Plotter](#sheet-1-of-1--plotter) · [Sheet 1 of 1 · Extruded](#sheet-1-of-1--extruded) · [Sheet 1 of 1 · Compass](#sheet-1-of-1--compass) · [Border Beam · Afterglow](#border-beam--afterglow) · [Border Beam · Converge](#border-beam--converge) · [Riso Zine](#riso-zine) · [Murmuration](#murmuration) · [Skyline](#skyline) · [Event Horizon](#event-horizon) · [Typing…](#typing) · [Ink Bloom](#ink-bloom) · [Bait Ball](#bait-ball) · [Wind Tunnel](#wind-tunnel) · [Customer Copy](#customer-copy) · [Chrome](#chrome) · [One Thread](#one-thread) · [One Thread · Lattice](#one-thread--lattice) · [Glyphs](#glyphs) · [Liquid Light](#liquid-light) · [Powers of Ten](#powers-of-ten) · [Epicycles](#epicycles) · [Kissing Circles · Mandelbrot](#kissing-circles--mandelbrot) · [Solder Mask · Breadboard](#solder-mask--breadboard) · [Solder Mask](#solder-mask) · [Side A](#side-a) · [Wayfinder](#wayfinder) · [Pick a Colour](#pick-a-colour) · [Backglass](#backglass) · [Asterism](#asterism) · [Lissajous](#lissajous) · [Modular](#modular) · [Sampler](#sampler) · [Shadow Box](#shadow-box) · [Top Billing](#top-billing) · [Vanity Plate](#vanity-plate) · [Winding · Ember](#winding--ember) · [Chalk Talk](#chalk-talk) · [Regolith](#regolith)
 
 ### Sheet 1 of 1 · Plotter
 
@@ -626,6 +626,40 @@ Your name in stars: a barred spiral galaxy uncoils into it, holds it, then spins
   <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/winding-ember/links/2-dark.svg"><img src="showcase/winding-ember/links/2-light.svg" alt="X"></picture></a>
   <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/winding-ember/links/3-dark.svg"><img src="showcase/winding-ember/links/3-light.svg" alt="Email"></picture></a>
   <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/winding-ember/links/4-dark.svg"><img src="showcase/winding-ember/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
+### Chalk Talk
+
+Your name, chalked on a slate blackboard stroke by stroke, then wiped for the next lecture. Use it as `chalk-talk`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/chalk-talk/dark.svg">
+  <img src="showcase/chalk-talk/light.svg" width="100%" alt="Chalk Talk: Your name, chalked on a slate blackboard stroke by stroke, then wiped for the next lecture.">
+</picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chalk-talk/links/0-dark.svg"><img src="showcase/chalk-talk/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chalk-talk/links/1-dark.svg"><img src="showcase/chalk-talk/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chalk-talk/links/2-dark.svg"><img src="showcase/chalk-talk/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chalk-talk/links/3-dark.svg"><img src="showcase/chalk-talk/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/chalk-talk/links/4-dark.svg"><img src="showcase/chalk-talk/links/4-light.svg" alt="branca.si"></picture></a>
+</p>
+
+### Regolith
+
+Your name, pressed into the dust of the Moon like a boot sole, one letter per stride. Use it as `regolith`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="showcase/regolith/dark.svg">
+  <img src="showcase/regolith/light.svg" width="100%" alt="Regolith: Your name, pressed into the dust of the Moon like a boot sole, one letter per stride.">
+</picture>
+
+<p align="center">
+  <a href="https://github.com/federicobrancasi?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/regolith/links/0-dark.svg"><img src="showcase/regolith/links/0-light.svg" alt="Repositories"></picture></a>
+  <a href="https://www.linkedin.com/in/federicobrancasi/"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/regolith/links/1-dark.svg"><img src="showcase/regolith/links/1-light.svg" alt="LinkedIn"></picture></a>
+  <a href="https://x.com/brancasi"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/regolith/links/2-dark.svg"><img src="showcase/regolith/links/2-light.svg" alt="X"></picture></a>
+  <a href="mailto:federicobrancasi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/regolith/links/3-dark.svg"><img src="showcase/regolith/links/3-light.svg" alt="Email"></picture></a>
+  <a href="https://branca.si"><picture><source media="(prefers-color-scheme: dark)" srcset="showcase/regolith/links/4-dark.svg"><img src="showcase/regolith/links/4-light.svg" alt="branca.si"></picture></a>
 </p>
 
 <!-- showcase:end -->

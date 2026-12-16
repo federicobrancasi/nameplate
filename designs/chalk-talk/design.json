@@ -1,0 +1,16 @@
+{
+  "name": "Chalk Talk",
+  "tagline": "Your name, chalked on a slate blackboard stroke by stroke, then wiped for the next lecture.",
+  "build": "python3 build.py",
+  "order": 37,
+  "about": "A slate blackboard in an oak frame, with the ghosts of old lessons on it: a floating stick of chalk writes the name in school cursive (Hershey script), underlines it, chalks the role in neat print with the emphasis in yellow, signs the website in pink, and later a felt eraser wipes it all in a zigzag, leaving a smear. The chalk is rendered once with numpy (a streaky round tip dragged over the slate's tooth) and revealed stroke by stroke by dash-animated vector masks on the same CSS clock as the stick, so it plays at full speed everywhere, Safari included.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Hershey Script Simplex and Roman Simplex (Hershey Fonts licence)"
+  ]
+}

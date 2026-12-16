@@ -1,0 +1,15 @@
+{
+  "name": "Regolith",
+  "tagline": "Your name, pressed into the dust of the Moon like a boot sole, one letter per stride.",
+  "build": "python3 build.py",
+  "order": 38,
+  "about": "A raytraced patch of lunar regolith (power-law roughness, craterlets, clasts) under a low sun with hard, airless shadows; the name's capitals are pressed into it as sharp-walled impressions with boot-tread ribs on their floors. The letters are stamped one by one (a WebP patch per letter, switched by step-end CSS) and every press throws grains that fly in clean ballistic arcs at 1/6 g (vector dots on CSS keyframes from the real trajectories).",
+  "uses": [
+    "role",
+    "before"
+  ],
+  "requires": [],
+  "fonts": [
+    "Jost (OFL)"
+  ]
+}
