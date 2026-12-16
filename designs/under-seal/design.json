@@ -1,0 +1,17 @@
+{
+  "name": "Under Seal",
+  "tagline": "Your name handwritten in copperplate on a cotton envelope, tied with silk and sealed in wax.",
+  "build": "python3 build.py",
+  "order": 40,
+  "about": "The name is written stroke by stroke in Pinyon Script, an engraver's copperplate: every glyph is thinned to its pen path, a mask of round-capped strokes uncovers it in pen order while a pointed pen follows the stroke, and the ink goes down blue-black and dries dark. Then wax pools on the satin ribbon, a seal stamp presses the initials into it and a glint keeps rolling over the wax. Paper, ribbon, wax and stamp are rendered from height fields with numpy and embedded as small WebP images; all motion is vector CSS or step-end image switching, so it plays at full speed in Safari.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Pinyon Script (OFL)",
+    "Instrument Serif (OFL)"
+  ]
+}

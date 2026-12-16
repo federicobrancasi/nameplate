@@ -1,0 +1,16 @@
+{
+  "name": "Bauspiel · Zirkel",
+  "tagline": "Your name, constructed with compass and ruler, one letter after the other.",
+  "build": "python3 build.py",
+  "order": 39,
+  "about": "The name is set in a constructed lowercase alphabet in the spirit of the Bauhaus universal lettering, every letter made only of quarter rings, bars and small triangles; as in Kandinsky's 1923 questionnaire, the round pieces are blue, the straight ones red and the angled ones yellow. It is drawn like a construction sheet, one letter after the other: a ruler rules the letter's guidelines and the edges of its bars and triangles as run-on hairlines, a drafting compass swings once round every bowl, each piece is inked in as soon as it is constructed, and when the whole name stands the construction fades and the name holds. Pure vector SVG: hairlines drawn with stroke-dashoffset, rotating compasses and fading inks, all CSS keyframes.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Jost (OFL)"
+  ]
+}
