@@ -1,0 +1,17 @@
+{
+  "name": "Atom by Atom",
+  "tagline": "Your name, written in single atoms by the tip of a scanning tunnelling microscope.",
+  "build": "python3 build.py",
+  "order": 42,
+  "about": "The banner is the live image of a scanning tunnelling microscope looking at a copper crystal at 4 K, the way IBM wrote its logo in 35 xenon atoms in 1989. The name is written stroke by stroke in single iron atoms (Hershey's single-stroke sans laid on the copper lattice): the tip glides to a stray atom, is lowered, pulls it hop by hop to its site and lifts again, while the tip-height chart draws the sawtooth of every hop; slowly at first, then in time-lapse, until the whole name stands. Then the tip rescans the surface and the copper's electrons ring round the letters in standing waves, as in IBM's quantum corral. Vector CSS keyframes for the tip, every atom's lattice walk, the paths and the readouts; the standing waves are one still image computed from the atoms' positions and uncovered by the scan line.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "IBM Plex Mono (OFL)",
+    "IBM Plex Sans (OFL)"
+  ]
+}

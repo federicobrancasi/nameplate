@@ -1,0 +1,17 @@
+{
+  "name": "First Layer",
+  "tagline": "Your name, printed by a 3D printer, one letter after the other.",
+  "build": "python3 build.py",
+  "order": 43,
+  "about": "The name is set in Geist Black and sliced the way a slicer slices a part: each letter's outline becomes a distance field, its wall is an iso-line half a bead in, and its solid infill is 45° lines one bead apart, linked into zig-zags. Seen straight down on the build sheet, the toolpath preview appears, the printer lays a purge line (the rule above the role), then prints the letters one after the other as in sequential mode (wall first, then infill, travelling between them) with a progress readout counting to 100%; it parks, a glint runs over the finished name, and the part is lifted off before the next job. Pure vector SVG: every bead is a stroke revealed with stroke-dashoffset at its feature's speed, a short molten dash rides behind the tip, and the brass nozzle follows the whole job path with offset-path on the same clock.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Geist (OFL)",
+    "Geist Mono (OFL)"
+  ]
+}

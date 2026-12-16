@@ -1,0 +1,16 @@
+{
+  "name": "Slipstick",
+  "tagline": "Your name engraved as the maker's mark on a precision slide rule that works real problems.",
+  "build": "python3 build.py",
+  "order": 41,
+  "about": "A close-up of the left end of a slide rule: the name is engraved on the upper stock as the maker's mark, over K and A, with B, CI and C on the slide and D and L below, every tick and numeral at its exact logarithm. In a 24 s loop the slide and the glass cursor glide through real problems (1.5 × 2.2 = 3.3, π with its square and cube, 3 ÷ 2), the red hairline settles on each reading and a small readout under the rule builds the sum. Pure vector SVG with CSS keyframes.",
+  "uses": [
+    "role",
+    "before",
+    "website"
+  ],
+  "requires": [],
+  "fonts": [
+    "Jost (OFL)"
+  ]
+}
